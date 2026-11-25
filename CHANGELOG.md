@@ -4,7 +4,7 @@ Anysub follows [Semantic Versioning](https://semver.org). The web and worker ima
 
 ## [Unreleased]
 
-This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards and comes in much smaller images.
+This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards, runs on ARM64, and comes in much smaller images.
 
 WhisperX runs on PyTorch, and PyTorch only uses NVIDIA cards. Anyone with an AMD or Intel GPU, including the graphics built into most laptops, transcribed on the CPU. PyTorch also made the worker image 3 GB, and about 9 GB with CUDA. On top of that, WhisperX 3.8.6 held the transformers library back at a version with six known security advisories, which I could only ignore until WhisperX moved on.
 
@@ -16,6 +16,7 @@ Without a GPU, transcription now takes about twice as long: a 7-minute clip with
 
 - AMD, Intel and other GPUs, built-in graphics included, transcribe through Vulkan with `compose.vulkan.yaml`. See [GPUs](docs/GPU.md).
 - The worker finds a GPU it can reach and uses it on its own. `ANYSUB_DEVICE=cpu` keeps the models on the CPU.
+- ARM64 images, for servers and boards such as the Raspberry Pi 5. The NVIDIA worker stays x86-64 only.
 
 ### Changed
 

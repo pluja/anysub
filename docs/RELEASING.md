@@ -19,7 +19,7 @@ Every release publishes these tags:
 | `ghcr.io/pluja/anysub-worker` | `4.1.0-cuda`, `4.1-cuda`, `4-cuda`, `latest-cuda`         |
 | `ghcr.io/pluja/anysub-worker` | `4.1.0-remote`, `4.1-remote`, `4-remote`, `latest-remote` |
 
-The Compose files pin the exact version, so an installation changes only when its administrator upgrades it.
+Every image runs on x86-64 and ARM64, except the `-cuda` worker, which is x86-64 only. The Compose files pin the exact version, so an installation changes only when its administrator upgrades it.
 
 A shared tag only moves forward. A release moves `latest` when it is the highest version, its major tag when it is the highest in that major line, and its minor tag when it is the highest in that minor line. A fix for an older line, such as 4.0.2 after 4.1.0, moves only `4.0`, and `latest` and `4` stay on 4.1.0.
 
@@ -42,7 +42,7 @@ A shared tag only moves forward. A release moves `latest` when it is the highest
    git tag -a v4.1.0 -m "Anysub 4.1.0"
    git push origin v4.1.0
    ```
-6. Watch the Release workflow. It runs the checks again and confirms the tag matches the version. It then pushes each image under its exact version, moves the shared tags this release is the newest for once all four images exist, and drafts the release with `compose.yaml`, `compose.cuda.yaml` and `compose.remote.yaml` attached.
+6. Watch the Release workflow. It runs the checks again and confirms the tag matches the version. It then builds each image on an x86-64 and an ARM runner, joins them under the exact version, moves the shared tags this release is the newest for once all four images exist, and drafts the release with the Compose files attached. Changing the whisper.cpp or audio.cpp version recompiles them, and the CUDA worker alone then takes well over an hour; later builds reuse them from the build cache.
 7. Read the draft on the Releases page, then publish it. Check **Set as the latest release** only when this is the highest version: the install guide downloads `releases/latest/download/compose.yaml`, so the latest release must be the newest version.
 
 If an image fails, `latest` and the other shared tags stay on the previous release. For a transient failure, such as a registry timeout, choose **Re-run failed jobs**. If the build itself is broken, fix it and release the next patch version. Never move a tag that published images.
@@ -54,5 +54,5 @@ To try the workflow or a risky change first, release a candidate: use a version 
 ## Repository settings
 
 - Protect release tags with a tag ruleset on `refs/tags/v*` that lets only maintainers create, update or delete them. A pushed tag publishes images.
-- New packages on the GitHub Container Registry are private. After the first release workflow, open `anysub` and `anysub-worker` from the profile's **Packages** tab and change the visibility to public under **Package settings**. Pulls fail for everyone else until you do, and a public package cannot be made private again.
+- New packages on the GitHub Container Registry are private. After the first release workflow, open `anysub`, `anysub-worker` and `anysub-build-cache` from the profile's **Packages** tab and change the visibility to public under **Package settings**. Pull requests from forks read the build cache only once it is public. Pulls fail for everyone else until you do, and a public package cannot be made private again.
 - If a package of the same name existed before, the workflow cannot push to it until the repository has write access under the package's **Manage Actions access**.

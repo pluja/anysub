@@ -15,7 +15,7 @@ Both services should be `running`, and `web` should be `healthy`.
 
 **`denied` or `unauthorized` when pulling from `ghcr.io`.** You have an old login saved. Run `docker logout ghcr.io` and try again.
 
-**`exec format error`.** The host is not x86-64. Anysub has no ARM images yet.
+**`exec format error`.** The image doesn't match the host's processor. The `-cuda` worker runs on x86-64 only; other images run on x86-64 and ARM64.
 
 **`podman compose` misbehaves.** Use Docker Compose with Podman, not `podman-compose`. See [Install](INSTALL.md#podman).
 

@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/1d23abb7-8379-4ad3-8705-cbf8f5821c9c
 
 ## Install
 
-You need Linux on x86-64 with Docker and Docker Compose.
+You need Linux on x86-64 or ARM64 with Docker and Docker Compose.
 
 1. Create a folder and download the Compose file:
 
@@ -78,7 +78,6 @@ Whishper 3 is no longer maintained, and Anysub can't read its data. [Coming from
 - Import from a URL or an existing subtitle file.
 - More than one account.
 - Workers on other machines.
-- ARM images.
 
 These will come in 4.x releases. See the [changelog](CHANGELOG.md).
 

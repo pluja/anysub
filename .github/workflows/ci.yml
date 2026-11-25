@@ -107,38 +107,66 @@ jobs:
           uvx pip-audit==2.10.1 --no-deps --disable-pip --requirement "$RUNNER_TEMP/requirements.txt"
 
   # Proves every published image still builds, so a broken image is caught here
-  # rather than during a release. No layer cache: the CUDA build stage alone is
-  # several GB, and exporting it would exhaust the 10 GB repository cache budget.
-  # Keep the matrix equal to the one in release.yml.
+  # rather than during a release. ARM images build on ARM runners: emulating
+  # them would compile whisper.cpp and audio.cpp for hours. The layers come
+  # from the cache the last release wrote, because the CUDA build stage alone
+  # would exhaust the 10 GB Actions cache. Keep the matrix equal to the one in
+  # release.yml.
   images:
-    name: Container image (${{ matrix.name }})
+    name: Container image (${{ matrix.name }}, ${{ matrix.arch }})
     if: ${{ !inputs.skip-images }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: web
+            arch: amd64
+            dockerfile: apps/web/Dockerfile
+          - name: web
+            arch: arm64
             dockerfile: apps/web/Dockerfile
           - name: worker
+            arch: amd64
+            dockerfile: workers/inference/Dockerfile
+            build-args: ANYSUB_ACCELERATOR=cpu
+          - name: worker
+            arch: arm64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_ACCELERATOR=cpu
           - name: worker-cuda
+            arch: amd64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_ACCELERATOR=cuda
           - name: worker-remote
+            arch: amd64
+            dockerfile: workers/inference/Dockerfile
+            build-args: ANYSUB_LOCAL_MODELS=false
+          - name: worker-remote
+            arch: arm64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_LOCAL_MODELS=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The CUDA libraries alone outgrow the free space on a hosted runner.
+      # The CUDA build stage alone outgrows the free space on a hosted runner.
       - name: Free disk space
         if: matrix.name != 'web'
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Pull requests from forks cannot read the cache and build without it.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        continue-on-error: true
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -146,4 +174,6 @@ jobs:
           file: ${{ matrix.dockerfile }}
           target: runtime
           build-args: ${{ matrix.build-args }}
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/anysub-build-cache:${{ matrix.name }}-${{ matrix.arch }}
           push: false

@@ -18,6 +18,7 @@ packages/contracts/       JSON Schema and the TypeScript generated from it
 docs/                     User and contributor documentation
 compose.yaml              Production stack, pulls the published images
 compose.cuda.yaml         NVIDIA overlay
+compose.vulkan.yaml       Vulkan GPU overlay
 compose.remote.yaml       Remote-only worker overlay
 compose.build.yaml        Builds the production images from the checkout
 compose.dev.yaml          Development overlay
@@ -33,7 +34,7 @@ Client folders in `apps/web/src/lib/`: `shared` (code used by server and client)
 
 Pages under `/admin` are for the administrator only. Each page load and each form action calls `requireAdminOrLogin`, because SvelteKit runs form actions without the layout load.
 
-Worker modules in `anysub_worker`: `models` (the Pydantic protocol), `config`, `cli`, `adapter`, `registry`, `hardware`, `threads`, `protocol_schema`, `errors`, `retry`, `timing`, `progress`, `execution`, `runner`, `client`, `uploads`, `model_cache`, `options` for the option types adapters share, `workspace`, `media/` for FFmpeg-based preparation, `transcripts/` for turning timed segments into subtitles, `remote/` for transcription with external providers, and `adapters/whisperx/` for the built-in adapter.
+Worker modules in `anysub_worker`: `models` (the Pydantic protocol), `config`, `cli`, `adapter`, `registry`, `hardware`, `threads`, `protocol_schema`, `errors`, `retry`, `timing`, `progress`, `execution`, `runner`, `client`, `uploads`, `model_cache`, `options` for the option types adapters share, `workspace`, `media/` for FFmpeg-based preparation, `transcripts/` for turning timed segments into subtitles, `remote/` for transcription with external providers, `adapters/whispercpp/` for the built-in speech adapter, and `adapters/madlad/` for the translation adapter.
 
 ## Naming and structure
 

@@ -17,7 +17,7 @@ docker compose pull
 docker compose up -d
 ```
 
-With an NVIDIA GPU, download `compose.cuda.yaml` the same way before `docker compose pull`. With the remote-only worker, download `compose.remote.yaml`.
+With an NVIDIA GPU, download `compose.cuda.yaml` the same way before `docker compose pull`. With an AMD or Intel GPU, download `compose.vulkan.yaml`. With the remote-only worker, download `compose.remote.yaml`.
 
 This overwrites `compose.yaml`, so keep your changes in `.env` or a [`compose.override.yaml`](CONFIGURATION.md#worker-defaults). You can also edit the image tags by hand instead.
 
@@ -33,6 +33,8 @@ docker compose logs web worker
 ```
 
 You can skip versions. Downloaded models are kept.
+
+Anysub 4.5 replaced WhisperX with whisper.cpp, which downloads its own copy of each model. The worker deletes the WhisperX models when it first starts, and logs how much space that freed.
 
 To free the space used by old images:
 

@@ -18,13 +18,12 @@ The panel above the list shows the worker's hardware and free disk space. With s
 
 ### Transcription defaults
 
-The starting values of the transcribe form. They can still be changed for each run, except precision.
+The starting values of the transcribe form. They can still be changed for each run.
 
 - **Default model**: Automatic picks Large v3 Turbo on a GPU that fits it, and Small otherwise.
 - **Spoken language**: set one if all your media is in the same language. Detection listens to the first 30 seconds.
 - **Word timing**: whether word alignment is on by default.
 - **Subtitle length**: the longest line in characters, with a preview.
-- **Precision**: **Automatic** suits almost everyone. **Lower memory** helps a larger model fit on a GPU, and does nothing on a CPU. **Full precision** uses about twice the memory, is slower, and is rarely more accurate.
 
 ## Translation
 

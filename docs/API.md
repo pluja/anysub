@@ -29,7 +29,7 @@ project=$(curl -s -H "$AUTH" -H "Content-Type: video/mp4" \
 
 # 2. Pick a model from GET /models and start a transcription.
 run=$(curl -s -H "$AUTH" -H "Content-Type: application/json" \
-  -d '{"model": "whisperx:large-v3-turbo"}' \
+  -d '{"model": "whispercpp:large-v3-turbo"}' \
   "$API/projects/$project/transcriptions" | jq -r .id)
 
 # 3. Poll until the status is completed, failed or cancelled.

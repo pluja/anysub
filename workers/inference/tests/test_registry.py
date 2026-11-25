@@ -2,7 +2,8 @@ import pytest
 from fakes import FakeAdapter
 
 from anysub_worker.adapter import Adapter, TranscriptionAdapter
-from anysub_worker.adapters.whisperx import adapter as whisperx_adapter
+from anysub_worker.adapters.madlad import adapter as madlad_adapter
+from anysub_worker.adapters.whispercpp import adapter as whispercpp_adapter
 from anysub_worker.models import (
     REMOTE_ADAPTER_ID,
     AdapterCapability,
@@ -21,13 +22,20 @@ def test_registry_resolves_adapter_by_capability() -> None:
 
 
 def test_discovery_registers_only_production_adapters(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(whisperx_adapter, "find_spec", lambda name: object())
+    monkeypatch.setattr(madlad_adapter, "find_spec", lambda name: object())
+    monkeypatch.setattr(whispercpp_adapter.shutil, "which", lambda program: f"/bin/{program}")
 
-    assert [adapter.manifest.id for adapter in AdapterRegistry.discover().adapters] == ["whisperx"]
+    assert [adapter.manifest.id for adapter in AdapterRegistry.discover().adapters] == [
+        "madlad",
+        "whispercpp",
+    ]
 
 
-def test_discovery_skips_whisperx_without_its_library(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(whisperx_adapter, "find_spec", lambda name: None)
+def test_discovery_skips_adapters_without_their_programs_and_libraries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(madlad_adapter, "find_spec", lambda name: None)
+    monkeypatch.setattr(whispercpp_adapter.shutil, "which", lambda program: None)
 
     assert AdapterRegistry.discover().adapters == ()
 

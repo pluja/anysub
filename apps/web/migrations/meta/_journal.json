@@ -57,6 +57,27 @@
       "when": 1794924860292,
       "tag": "0007_translation_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795596370988,
+      "tag": "0008_drop_precision",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795596372330,
+      "tag": "0009_whispercpp_default_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795601248779,
+      "tag": "0010_fail_whisperx_jobs",
+      "breakpoints": true
     }
   ]
 }

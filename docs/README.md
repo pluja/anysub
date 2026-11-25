@@ -3,7 +3,7 @@
 ## Running Anysub
 
 - [Install](INSTALL.md): requirements, the first start, Podman, reverse proxies, building from source.
-- [NVIDIA GPUs](GPU.md): run the worker on a graphics card.
+- [GPUs](GPU.md): run the worker on an NVIDIA, AMD or Intel graphics card.
 - [External providers](PROVIDERS.md): transcribe with OpenAI, Groq or another compatible service.
 - [Configuration](CONFIGURATION.md): every setting `.env` can hold, and where data lives.
 - [Upgrading](UPGRADING.md): move to a new version.

@@ -31,7 +31,7 @@ The filters narrow the list by transcript language, status, or the date the proj
 2. Choose the spoken language, or leave it on **Detect automatically**. You can search the list without accents: `espanol` finds Spanish.
 3. Start the transcription.
 
-**Advanced options** has word alignment, a [prompt](#prompt), the maximum line length (42 characters by default) and the batch size. Word alignment gives word-level timestamps, for editing and karaoke. Transcription is faster without it. Lower the batch size if the worker runs out of memory.
+**Advanced options** has word alignment, a [prompt](#prompt) and the maximum line length (42 characters by default). Word alignment gives word-level timestamps, for editing and karaoke. Transcription is faster without it.
 
 The form starts from the owner's [transcription defaults](ADMINISTRATION.md#transcription-defaults).
 
@@ -52,7 +52,7 @@ The picker marks each model as **Recommended**, **Runs well**, **May be slow**, 
 
 Speed depends on the model, your hardware and the length of the file. A two-hour film on a CPU takes a while.
 
-If the owner added a [speech provider](PROVIDERS.md), its models are in the same list, marked with the provider's name and their price per minute. Choosing one sends the project's audio to that provider, and the form says where it goes and roughly what it costs. These models time the words themselves, so the form hides word alignment and batch size for them.
+If the owner added a [speech provider](PROVIDERS.md), its models are in the same list, marked with the provider's name and their price per minute. Choosing one sends the project's audio to that provider, and the form says where it goes and roughly what it costs. These models time the words themselves, so the form hides word alignment for them.
 
 ### Line length
 
@@ -60,7 +60,7 @@ After transcription, long lines are split at natural breaks. The limit is 42 cha
 
 ### Prompt
 
-A prompt helps the model with words it may not know, such as names, brands and technical terms. Write a short sentence that uses them the way you want them spelled, in the spoken language: `Dr. Okonkwo talks about Anysub and WhisperX.` A sentence usually works better than a bare list of words. Keep it about the recording: a prompt that doesn't fit the audio can make the transcript worse.
+A prompt helps the model with words it may not know, such as names, brands and technical terms. Write a short sentence that uses them the way you want them spelled, in the spoken language: `Dr. Okonkwo talks about Anysub and whisper.cpp.` A sentence usually works better than a bare list of words. Keep it about the recording: a prompt that doesn't fit the audio can make the transcript worse.
 
 ### Audio tracks
 

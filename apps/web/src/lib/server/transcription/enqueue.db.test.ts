@@ -21,7 +21,6 @@ vi.mock("#lib/server/env.ts", () => ({
 import { db } from "#lib/server/db/index.ts";
 import { jobs, projects, transcriptionRuns } from "#lib/server/db/schema.ts";
 import { seedProject } from "#lib/server/db/testing/fixtures.ts";
-import { updateInstanceSettings } from "#lib/server/settings/instance.ts";
 import { enqueueTranscription } from "#lib/server/transcription/enqueue.ts";
 import {
   connectWorker as connectManifest,
@@ -68,8 +67,8 @@ function connectWorker(optionsSchema: Record<string, unknown>): void {
     adapters: [
       {
         protocolVersion: "1.1",
-        id: "whisperx",
-        displayName: "WhisperX",
+        id: "whispercpp",
+        displayName: "whisper.cpp",
         version: "1.0.0",
         description: null,
         models: [model],
@@ -83,7 +82,7 @@ function connectWorker(optionsSchema: Record<string, unknown>): void {
 async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
   const project = seedProject({ mediaOriginalKey: "media/source.wav" });
   await enqueueTranscription(project.projectId, project.userId, {
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
     language: null,
     audioTrack: null,
@@ -95,22 +94,10 @@ async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
 }
 
 describe("enqueueTranscription", () => {
-  it("applies the administrator's precision to adapters that offer it", async () => {
-    connectWorker({ properties: { precision: { type: "string" } } });
-    updateInstanceSettings({ precision: "precise" });
-
-    expect(await transcribe()).toEqual({
-      alignment: true,
-      maxLineLength: 42,
-      precision: "precise",
-    });
-  });
-
-  it("leaves precision out for adapters without it", async () => {
+  it("passes the chosen options to a local model as they are", async () => {
     connectWorker({ properties: {} });
-    updateInstanceSettings({ precision: "memory" });
 
-    expect(await transcribe()).not.toHaveProperty("precision");
+    expect(await transcribe()).toEqual({ alignment: true, maxLineLength: 42 });
   });
 });
 
@@ -140,7 +127,7 @@ function transcribeTrack(
   audioTrack: number | null,
 ) {
   return enqueueTranscription(project.projectId, project.userId, {
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
     language: null,
     audioTrack,

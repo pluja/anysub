@@ -58,7 +58,9 @@
       <h3 class="truncate text-base font-semibold text-text">{worker.name}</h3>
       <p class="text-xs text-text-muted">
         Version {worker.version} · {worker.architecture} ·
-        {worker.device === "cuda" ? "Graphics card" : "Processor"}
+        {worker.device && worker.device !== "cpu"
+          ? "Graphics card"
+          : "Processor"}
       </p>
     </div>
     <span class="shrink-0">

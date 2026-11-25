@@ -13,7 +13,8 @@ export type ModelCacheVersion = "1.0";
 export type RemoteTranscriptionVersion = "1.0";
 export type TranslationVersion = "1.0";
 export type AdapterCapability = "transcribe" | "align" | "translate";
-export type WorkerDevice = "cpu" | "cuda";
+export type WorkerDevice = "cpu" | "cuda" | "vulkan";
+export type GpuBackend = "cuda" | "vulkan";
 export type JobFailureCode =
   | "adapter_error"
   | "adapter_unavailable"
@@ -92,7 +93,7 @@ export interface WorkerMemory {
 }
 export interface WorkerGpu {
   name: string;
-  backend: "cuda" | "rocm";
+  backend: GpuBackend;
   totalMemoryBytes: number;
 }
 export interface WorkerStorage {

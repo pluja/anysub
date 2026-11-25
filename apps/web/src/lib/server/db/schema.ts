@@ -15,7 +15,6 @@ import {
   DEFAULT_INSTANCE_SETTINGS,
   MAX_LINE_LENGTH,
   MIN_LINE_LENGTH,
-  PRECISIONS,
 } from "../../shared/instance-settings";
 import { API_TOKEN_SCOPES } from "../../shared/api-tokens";
 import {
@@ -65,9 +64,6 @@ export const instanceSettings = sqliteTable(
     maxLineLength: integer("max_line_length")
       .notNull()
       .default(DEFAULT_INSTANCE_SETTINGS.maxLineLength),
-    precision: text("precision", { enum: PRECISIONS })
-      .notNull()
-      .default(DEFAULT_INSTANCE_SETTINGS.precision),
     maxUploadBytes: integer("max_upload_bytes")
       .notNull()
       .default(DEFAULT_INSTANCE_SETTINGS.maxUploadBytes),
@@ -78,7 +74,6 @@ export const instanceSettings = sqliteTable(
   },
   (table) => [
     check("instance_settings_singleton_check", sql`${table.id} = 1`),
-    enumCheck("instance_settings_precision_check", table.precision),
     check(
       "instance_settings_line_length_check",
       sql`${table.maxLineLength} between ${sql.raw(String(MIN_LINE_LENGTH))} and ${sql.raw(String(MAX_LINE_LENGTH))}`,

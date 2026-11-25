@@ -54,6 +54,12 @@ def test_runtime_settings_read_the_same_environment(
     assert (runtime.device, runtime.model_root) == ("cuda", tmp_path)
 
 
+def test_the_device_defaults_to_the_first_gpu_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANYSUB_DEVICE", raising=False)
+
+    assert AdapterRuntimeSettings().device == "auto"
+
+
 def test_a_leftover_compute_type_variable_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ANYSUB_COMPUTE_TYPE", "float16")
 

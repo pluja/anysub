@@ -249,7 +249,7 @@ describe("leaseJob reclaim", () => {
           kind: "model_cache",
           action: "download",
           workerId: randomUUID(),
-          adapterId: "whisperx",
+          adapterId: "whispercpp",
           modelId: "small",
         },
         state: "leased",

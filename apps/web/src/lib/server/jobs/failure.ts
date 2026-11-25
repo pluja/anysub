@@ -140,7 +140,7 @@ function leaseExpiredFailure(payload: WorkerJobPayload): StoredJobError {
   return {
     code: "lease_expired",
     message: localTranscription
-      ? "The worker stopped before finishing, often because it ran out of memory. Try a smaller model or a lower batch size."
+      ? "The worker stopped before finishing, often because it ran out of memory. Try a smaller model."
       : "The worker stopped before finishing.",
     retryable: false,
   };

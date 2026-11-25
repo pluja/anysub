@@ -32,11 +32,9 @@ export async function startTranscription(
 ): Promise<ApiTranscription> {
   const key = parseModelKey(input.model);
   const defaults = readTranscriptionDefaults(db);
-  const model = transcriptionModelChoices(
-    db,
-    activeWorkerManifests(db),
-    defaults.precision,
-  ).find((candidate) => candidate.key === input.model);
+  const model = transcriptionModelChoices(db, activeWorkerManifests(db)).find(
+    (candidate) => candidate.key === input.model,
+  );
   if (!key || !model) {
     throw badRequest(
       "model: No connected worker offers that model. List them with GET /api/v1/models.",
@@ -59,7 +57,6 @@ export async function startTranscription(
     options: {
       alignment: input.alignment ?? defaults.alignment,
       maxLineLength: input.maxLineLength ?? defaults.maxLineLength,
-      ...(input.batchSize === undefined ? {} : { batchSize: input.batchSize }),
       ...(input.prompt ? { prompt: input.prompt } : {}),
     },
   });

@@ -8,7 +8,6 @@ import {
 } from "#lib/shared/instance-settings.ts";
 import { LANGUAGE_TAG } from "#lib/shared/languages.ts";
 import {
-  MAX_BATCH_SIZE,
   MAX_PROMPT_LENGTH,
   PROJECT_TITLE_MAX_LENGTH,
 } from "#lib/shared/limits.ts";
@@ -42,7 +41,6 @@ export const ApiErrorSchema = named(
 export const TRANSCRIPTION_OPTIONS = [
   "alignment",
   "maxLineLength",
-  "batchSize",
   "prompt",
 ] as const;
 
@@ -235,7 +233,6 @@ export const TranscriptionRequestSchema = named(
       .min(MIN_LINE_LENGTH)
       .max(MAX_LINE_LENGTH)
       .optional(),
-    batchSize: z.number().int().min(1).max(MAX_BATCH_SIZE).optional(),
     audioTrack: z
       .number()
       .int()

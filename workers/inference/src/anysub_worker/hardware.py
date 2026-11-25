@@ -3,11 +3,10 @@ from __future__ import annotations
 import math
 import os
 import shutil
-from importlib import import_module
 from pathlib import Path
-from typing import Any
 
 from .config import AdapterRuntimeSettings
+from .devices import detected_gpus, select_device
 from .models import WorkerCpu, WorkerGpu, WorkerHardware, WorkerMemory, WorkerStorage
 
 KIB = 1024
@@ -18,17 +17,17 @@ def detect_hardware(
     *,
     proc_root: Path = Path("/proc"),
     cgroup_root: Path = Path("/sys/fs/cgroup"),
-    torch_module: Any | None = None,
+    gpus: tuple[WorkerGpu, ...] | None = None,
 ) -> WorkerHardware:
-    torch = torch_module if torch_module is not None else _optional_torch()
+    gpus = detected_gpus() if gpus is None else gpus
     return WorkerHardware(
-        device=runtime.device,
+        device=select_device(runtime.device, gpus),
         cpu=WorkerCpu(
             model=_cpu_model(proc_root),
             logicalCores=_logical_cores(),
         ),
         memory=detect_memory(proc_root=proc_root, cgroup_root=cgroup_root),
-        gpus=_detect_gpus(torch),
+        gpus=gpus,
     )
 
 
@@ -116,6 +115,17 @@ def usable_cpu_count(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> int:
     return min(cores, quota) if quota else cores
 
 
+# ggml runs slower when two of its threads share a physical core, so with
+# simultaneous multithreading on it gets half of the usable logical cores.
+def physical_core_count(
+    *,
+    cpu_root: Path = Path("/sys/devices/system/cpu"),
+    cgroup_root: Path = Path("/sys/fs/cgroup"),
+) -> int:
+    usable = usable_cpu_count(cgroup_root=cgroup_root)
+    return max(1, usable // 2) if _read_int_file(cpu_root / "smt" / "active") == 1 else usable
+
+
 # A docker --cpus limit shows up only as a cgroup quota, not in the CPU affinity.
 def _cpu_quota(cgroup_root: Path) -> int | None:
     try:
@@ -128,83 +138,6 @@ def _cpu_quota(cgroup_root: Path) -> int | None:
     if period == 0:
         return None
     return max(1, math.ceil(quota / period))
-
-
-def _optional_torch() -> Any | None:
-    try:
-        return import_module("torch")
-    except (ImportError, OSError):
-        return None
-
-
-def _detect_gpus(torch: Any | None) -> tuple[WorkerGpu, ...]:
-    if torch is None:
-        return ()
-    try:
-        if not torch.cuda.is_available():
-            return ()
-        backend = "rocm" if getattr(torch.version, "hip", None) else "cuda"
-        return tuple(
-            WorkerGpu(
-                name=str(properties.name),
-                backend=backend,
-                totalMemoryBytes=int(properties.total_memory),
-            )
-            for index in range(int(torch.cuda.device_count()))
-            if (properties := torch.cuda.get_device_properties(index)).total_memory > 0
-        )
-    except (AttributeError, RuntimeError, TypeError, ValueError):
-        return ()
-
-
-def cuda_problem(runtime: AdapterRuntimeSettings, *, torch_module: Any | None = None) -> str | None:
-    if runtime.device != "cuda":
-        return None
-    torch = torch_module if torch_module is not None else _optional_torch()
-    if torch is None or getattr(torch.version, "cuda", None) is None:
-        return (
-            "ANYSUB_DEVICE=cuda, but this worker image was built for CPU. Start Anysub with "
-            "compose.cuda.yaml, which runs the CUDA worker image."
-        )
-    try:
-        device_count = int(torch.cuda.device_count()) if torch.cuda.is_available() else 0
-    except RuntimeError as error:
-        return f"ANYSUB_DEVICE=cuda, but CUDA failed to start: {error}"
-    if device_count == 0:
-        return (
-            "ANYSUB_DEVICE=cuda, but no NVIDIA GPU is visible in the worker container. "
-            "Install the NVIDIA Container Toolkit on the host and start Anysub with "
-            "compose.cuda.yaml, which gives the worker the GPU."
-        )
-    compiled = list(torch.cuda.get_arch_list())
-    for index in range(device_count):
-        capability = tuple(torch.cuda.get_device_capability(index))
-        if not _runs_on(capability, compiled):
-            name = torch.cuda.get_device_name(index)
-            return (
-                f"{name} has compute capability {capability[0]}.{capability[1]}, which this "
-                f"worker image does not support (built for {', '.join(compiled)}). The CUDA "
-                "image needs a Volta or newer GPU. Run Anysub without compose.cuda.yaml to use "
-                "the CPU."
-            )
-    return None
-
-
-def _runs_on(capability: tuple[int, ...], compiled_architectures: list[str]) -> bool:
-    major, minor = capability[0], capability[1]
-    device = major * 10 + minor
-    for architecture in compiled_architectures:
-        kind, _, number = architecture.partition("_")
-        if not number.isdigit():
-            continue
-        version = int(number)
-        # Kernels run on later minor versions of their major version, and PTX
-        # is compiled just in time for any newer GPU.
-        if kind == "sm" and version // 10 == major and version <= device:
-            return True
-        if kind == "compute" and version <= device:
-            return True
-    return False
 
 
 def describe_hardware(hardware: WorkerHardware) -> str:

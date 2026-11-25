@@ -22,54 +22,21 @@ anysub-protocol-schema = "anysub_worker.cli:export_protocol_schema"
 
 [project.entry-points."anysub.adapters"]
 madlad = "anysub_worker.adapters.madlad.adapter:InstalledMadladAdapter"
-whisperx = "anysub_worker.adapters.whisperx.adapter:InstalledWhisperXAdapter"
+whispercpp = "anysub_worker.adapters.whispercpp.adapter:InstalledWhisperCppAdapter"
 
 [project.optional-dependencies]
-speech = [
-  "whisperx==3.8.6",
+# The libraries of the local models: MADLAD translation and the model
+# downloads. whisper.cpp and audio.cpp are programs in the image instead.
+local = [
+  "ctranslate2>=4.8.1,<5",
+  "huggingface-hub>=0.36.2,<1",
+  "tokenizers>=0.22.2,<1",
 ]
-cpu = [
-  "torch>=2.8,<2.9",
-  "torchaudio>=2.8,<2.9",
-  "torchvision>=0.23,<0.24",
-]
+# The CUDA libraries whisper.cpp, audio.cpp and CTranslate2 load on NVIDIA GPUs.
 cuda = [
-  "torch>=2.8,<2.9",
-  "torchaudio>=2.8,<2.9",
-  "torchvision>=0.23,<0.24",
+  "nvidia-cublas-cu12>=12.8.4.1,<13",
+  "nvidia-cuda-runtime-cu12>=12.8.90,<13",
 ]
-
-[tool.uv]
-conflicts = [
-  [
-    { extra = "cpu" },
-    { extra = "cuda" },
-  ],
-]
-
-[tool.uv.sources]
-torch = [
-  { index = "pytorch-cpu", extra = "cpu" },
-  { index = "pytorch-cuda", extra = "cuda" },
-]
-torchvision = [
-  { index = "pytorch-cpu", extra = "cpu" },
-  { index = "pytorch-cuda", extra = "cuda" },
-]
-torchaudio = [
-  { index = "pytorch-cpu", extra = "cpu" },
-  { index = "pytorch-cuda", extra = "cuda" },
-]
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[[tool.uv.index]]
-name = "pytorch-cuda"
-url = "https://download.pytorch.org/whl/cu128"
-explicit = true
 
 [dependency-groups]
 dev = [

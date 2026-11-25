@@ -12,13 +12,13 @@ function model(key: string, modelId: string, recommended = false) {
 
 describe("parseModelKey", () => {
   it("reads back the parts of a model key", () => {
-    expect(parseModelKey(modelKey("whisperx", "large-v3"))).toEqual({
-      adapterId: "whisperx",
+    expect(parseModelKey(modelKey("whispercpp", "large-v3"))).toEqual({
+      adapterId: "whispercpp",
       modelId: "large-v3",
     });
   });
 
-  it.each(["small", ":small", "whisperx:", ""])("rejects %j", (key) => {
+  it.each(["small", ":small", "whispercpp:", ""])("rejects %j", (key) => {
     expect(parseModelKey(key)).toBeNull();
   });
 });

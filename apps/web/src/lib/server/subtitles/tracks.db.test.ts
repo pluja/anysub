@@ -21,7 +21,7 @@ function seedTranscript(
 ): string {
   return db
     .insert(subtitleTracks)
-    .values({ projectId, name: "whisperx · small", ...fields })
+    .values({ projectId, name: "whispercpp · small", ...fields })
     .returning({ id: subtitleTracks.id })
     .get().id;
 }
@@ -55,7 +55,7 @@ describe("listProjectTracks", () => {
     expect(listProjectTracks(db, project.projectId)).toEqual([
       {
         id: english,
-        name: "whisperx · small",
+        name: "whispercpp · small",
         language: "en",
         cueCount: 0,
         revision: 0,
@@ -76,7 +76,7 @@ describe("listProjectTracks", () => {
       .insert(transcriptionRuns)
       .values({
         projectId: project.projectId,
-        adapterId: "whisperx",
+        adapterId: "whispercpp",
         modelId: "small",
         createdBy: project.userId,
       })
@@ -87,7 +87,7 @@ describe("listProjectTracks", () => {
       .values({
         projectId: project.projectId,
         sourceRunId: runId,
-        name: "whisperx · small",
+        name: "whispercpp · small",
         language: "en",
         revision: 3,
       })
@@ -128,7 +128,7 @@ describe("listProjectTracks", () => {
         }),
       ),
     ).toEqual([
-      { language: "en", modelKey: "whisperx:small", translatedFrom: null },
+      { language: "en", modelKey: "whispercpp:small", translatedFrom: null },
       {
         language: "es",
         modelKey: "madlad:madlad-400-3b",

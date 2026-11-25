@@ -1,0 +1,22 @@
+# Vulkan overlay for AMD, Intel and other GPUs, built-in graphics included.
+# Enable it for every command with these lines in .env:
+#
+#   COMPOSE_FILE=compose.yaml:compose.vulkan.yaml
+#   ANYSUB_RENDER_GROUP=<group ID of /dev/dri/renderD128>
+#
+# `stat -c %g /dev/dri/renderD128` prints the group ID. The worker joins that
+# group to open the GPU. Device access is structural and cannot be toggled by
+# an environment variable, which is why it lives in an overlay rather than in
+# compose.yaml. See https://github.com/pluja/anysub/blob/main/docs/GPU.md
+
+services:
+  worker:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - ${ANYSUB_RENDER_GROUP:?Set ANYSUB_RENDER_GROUP in .env to the group ID of /dev/dri/renderD128}
+    environment:
+      # The worker refuses to start without the GPU instead of quietly running
+      # on the processor.
+      ANYSUB_DEVICE: vulkan
+      ANYSUB_WORKER_NAME: ${ANYSUB_WORKER_NAME:-local-gpu}

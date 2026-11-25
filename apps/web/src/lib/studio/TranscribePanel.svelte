@@ -27,7 +27,7 @@
     type TranscriptionDefaults,
   } from "#lib/shared/instance-settings.ts";
   import { DETECT_LANGUAGE, languageName } from "#lib/shared/languages.ts";
-  import { MAX_BATCH_SIZE, MAX_PROMPT_LENGTH } from "#lib/shared/limits.ts";
+  import { MAX_PROMPT_LENGTH } from "#lib/shared/limits.ts";
   import { formatDuration } from "#lib/shared/format.ts";
   import {
     formatPricePerMinute,
@@ -91,7 +91,6 @@
       accepts("alignment") ? "word alignment" : null,
       accepts("prompt") ? "prompt" : null,
       "line length",
-      accepts("batchSize") ? "batch size" : null,
     ].filter((name) => name !== null);
     const list = new Intl.ListFormat("en-GB").format(names);
     return list.charAt(0).toUpperCase() + list.slice(1);
@@ -235,7 +234,7 @@
                       name="prompt"
                       rows="2"
                       maxlength={MAX_PROMPT_LENGTH}
-                      placeholder="Dr. Okonkwo talks about Anysub and WhisperX."
+                      placeholder="Dr. Okonkwo talks about Anysub and whisper.cpp."
                     ></textarea>
                   {/snippet}
                 </Field>
@@ -255,21 +254,6 @@
                 />
               {/snippet}
             </Field>
-            {#if accepts("batchSize")}
-              <Field label="Batch size" hint="Lower it if memory runs out.">
-                {#snippet control({ id, describedBy })}
-                  <Input
-                    {id}
-                    aria-describedby={describedBy}
-                    name="batchSize"
-                    type="number"
-                    min="1"
-                    max={MAX_BATCH_SIZE}
-                    placeholder="Automatic"
-                  />
-                {/snippet}
-              </Field>
-            {/if}
           </div>
         </details>
       </div>

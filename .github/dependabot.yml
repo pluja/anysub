@@ -35,6 +35,10 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "*python"
         update-types: [version-update:semver-minor]
+      # The engines must be built with the CUDA version of the NVIDIA
+      # libraries in pyproject.toml, so the two move together by hand.
+      - dependency-name: "*nvidia/cuda"
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: docker-compose
     directory: /

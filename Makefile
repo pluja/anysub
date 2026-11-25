@@ -9,8 +9,8 @@ COMPOSE := $(COMPOSE_ENGINE) -f compose.yaml -f compose.dev.yaml -p anysub-dev
 # Every test opens its own in-memory SQLite database, so one-off commands need
 # no other service running.
 RUN := $(COMPOSE) run --rm --no-deps
-# The worker checks run like CI, without the speech and accelerator extras, in
-# a venv of their own so the dev worker's venv keeps its extras.
+# The worker checks run like CI, without the local model and CUDA extras, in a
+# venv of their own so the dev worker's venv keeps its extras.
 WORKER_CHECK := $(RUN) -e UV_PROJECT_ENVIRONMENT=/check-venv worker uv run --locked --exact
 
 .DEFAULT_GOAL := help

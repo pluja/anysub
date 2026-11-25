@@ -13,11 +13,7 @@ import {
 // The same choices as the transcribe form, for the workers connected now.
 export function modelsForApi(): ApiModel[] {
   const defaults = readTranscriptionDefaults(db);
-  const models = transcriptionModelChoices(
-    db,
-    activeWorkerManifests(db),
-    defaults.precision,
-  );
+  const models = transcriptionModelChoices(db, activeWorkerManifests(db));
   const defaultKey = defaultModelKey(models, defaults.model);
   return models.map((model) => ({
     id: model.key,

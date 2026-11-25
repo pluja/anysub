@@ -217,7 +217,7 @@ describe("updateTrackForUser", () => {
         .values({
           projectId,
           status,
-          adapterId: "whisperx",
+          adapterId: "whispercpp",
           modelId: "small",
           createdBy: userId,
         })

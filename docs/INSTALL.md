@@ -5,9 +5,9 @@ Anysub runs as two containers: the web app and the worker that transcribes. You 
 ## Requirements
 
 - Linux on x86-64, with Docker and the Compose plugin, or Podman. ARM (Apple Silicon, Raspberry Pi) isn't supported yet.
-- About 6 GB of disk for the images and a first model, plus your media. The NVIDIA worker image alone is about 9 GB.
+- About 4 GB of disk for the images and a first model, plus your media.
 - 4 GB of free memory for the `Small` model. Larger models need more.
-- Optional: an NVIDIA GPU, which is several times faster. See [NVIDIA GPUs](GPU.md).
+- Optional: a GPU, which is several times faster. NVIDIA, AMD and Intel all work. See [GPUs](GPU.md).
 
 ## Docker
 

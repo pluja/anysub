@@ -4,6 +4,31 @@ Anysub follows [Semantic Versioning](https://semver.org). The web and worker ima
 
 ## [Unreleased]
 
+This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards and comes in much smaller images.
+
+WhisperX runs on PyTorch, and PyTorch only uses NVIDIA cards. Anyone with an AMD or Intel GPU, including the graphics built into most laptops, transcribed on the CPU. PyTorch also made the worker image 3 GB, and about 9 GB with CUDA. On top of that, WhisperX 3.8.6 held the transformers library back at a version with six known security advisories, which I could only ignore until WhisperX moved on.
+
+whisper.cpp and audio.cpp are C++ programs that need no Python machine learning libraries. The same code runs on the CPU, on any GPU with a Vulkan driver, and on NVIDIA cards through CUDA. The CPU worker image is now 1.1 GB and the NVIDIA one 1.9 GB.
+
+Without a GPU, transcription now takes about twice as long: a 7-minute clip with Large v3 Turbo took 176 seconds on a Ryzen 7 8845HS, against about 90 with WhisperX. The same laptop's built-in Radeon graphics, which WhisperX couldn't use, does it in 54 seconds. Word timing also covers fewer languages than before.
+
+### Added
+
+- AMD, Intel and other GPUs, built-in graphics included, transcribe through Vulkan with `compose.vulkan.yaml`. See [GPUs](docs/GPU.md).
+- The worker finds a GPU it can reach and uses it on its own. `ANYSUB_DEVICE=cpu` keeps the models on the CPU.
+
+### Changed
+
+- whisper.cpp replaces WhisperX for local transcription, and a Qwen3 forced aligner times the words. The models keep their names, and a default model set to a WhisperX model moves to the same whisper.cpp model. Each model downloads again on first use, along with the aligner (1.1 GB), which all of them share.
+- Word timing is more precise: on English test speech, 98% of words now land within 0.1 seconds of where they are spoken, against 93% with WhisperX. It works in English, Chinese, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian and Spanish. Other languages, such as Dutch, Polish and Turkish, which WhisperX could time, now get subtitles without word timings.
+- The NVIDIA worker runs on the GTX 16 and RTX 20 series and newer, and no longer on the V100. Older cards can [build a worker of their own](docs/GPU.md#older-nvidia-cards).
+- Transcriptions that were still waiting for WhisperX when you upgrade fail with a message to start again.
+
+### Removed
+
+- **Administration > Transcription > Precision**, and the batch size under **Advanced options**. whisper.cpp needs neither. The API refuses `batchSize`.
+- The WhisperX models. The worker deletes them from the model volume when it first starts, and logs how much space that freed.
+
 ### Fixed
 
 - The library and search results labeled transcripts with flag image names, such as "gb" for English. They now show language codes, such as EN.

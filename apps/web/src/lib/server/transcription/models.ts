@@ -2,6 +2,7 @@ import {
   REMOTE_TRANSCRIPTION_VERSION,
   type AdapterManifest,
   type AdapterModel,
+  type WorkerGpu,
   type WorkerHardware,
   type WorkerManifest,
 } from "@anysub/contracts";
@@ -11,11 +12,6 @@ import { remoteTranscriptionModels } from "#lib/server/transcription/providers.t
 
 import { formatBytes } from "#lib/shared/format.ts";
 import {
-  PRECISION_MEMORY_FACTORS,
-  type Precision,
-} from "#lib/shared/instance-settings.ts";
-import {
-  acceptsOption,
   modelKey,
   type AvailableTranscriptionModel,
   type DetectedWorkerHardware,
@@ -32,7 +28,6 @@ export const FIT_RANK: Record<ModelFit, number> = {
 
 export function availableTranscriptionModels(
   manifests: WorkerManifest[],
-  precision: Precision,
 ): AvailableTranscriptionModel[] {
   const models = new Map<string, AvailableTranscriptionModel>();
   for (const manifest of manifests) {
@@ -40,7 +35,7 @@ export function availableTranscriptionModels(
       for (const model of adapter.models) {
         if (!model.capabilities.includes("transcribe")) continue;
         const available: AvailableTranscriptionModel = {
-          ...describeModel(adapter, model, manifest.hardware, precision),
+          ...describeModel(adapter, model, manifest.hardware),
           optionsSchema: model.optionsSchema,
         };
         const current = models.get(available.key);
@@ -73,9 +68,8 @@ export function supportsRemoteTranscription(manifest: WorkerManifest): boolean {
 export function transcriptionModelChoices(
   executor: Executor,
   manifests: WorkerManifest[],
-  precision: Precision,
 ): AvailableTranscriptionModel[] {
-  const local = availableTranscriptionModels(manifests, precision);
+  const local = availableTranscriptionModels(manifests);
   if (!manifests.some(supportsRemoteTranscription)) return local;
   return [...local, ...remoteTranscriptionModels(executor)];
 }
@@ -84,9 +78,8 @@ export function describeModel(
   adapter: AdapterManifest,
   model: AdapterModel,
   hardware: WorkerHardware | null,
-  precision: Precision,
 ): TranscriptionModel {
-  const fit = scoreModelFit(model, hardware, precision);
+  const fit = scoreModelFit(model, hardware);
   return {
     key: modelKey(adapter.id, model.id),
     adapterId: adapter.id,
@@ -170,7 +163,6 @@ type ModelFitScore = Pick<
 function scoreModelFit(
   model: AdapterModel,
   hardware: WorkerHardware | null,
-  precision: Precision,
 ): ModelFitScore {
   if (!hardware) {
     return {
@@ -183,21 +175,17 @@ function scoreModelFit(
   }
 
   const availableRam = hardware.memory.availableBytes;
-  const memoryRequirementKind: "ram" | "vram" =
-    hardware.device === "cuda" ? "vram" : "ram";
-  const estimate =
-    hardware.device === "cuda"
-      ? model.requiredVramBytes
-      : model.recommendedRamBytes;
-  const memoryFactor = acceptsOption(model.optionsSchema, "precision")
-    ? PRECISION_MEMORY_FACTORS[precision]
-    : 1;
-  const memoryRequirementBytes =
-    estimate === null ? null : estimate * memoryFactor;
+  // A model without a graphics memory estimate, such as MADLAD-400, which
+  // runs on the CPU beside a Vulkan GPU, is scored against RAM.
+  const onGpu = hardware.device !== "cpu" && model.requiredVramBytes !== null;
+  const memoryRequirementKind: "ram" | "vram" = onGpu ? "vram" : "ram";
+  const memoryRequirementBytes = onGpu
+    ? model.requiredVramBytes
+    : model.recommendedRamBytes;
   const resource = { memoryRequirementBytes, memoryRequirementKind };
 
-  if (hardware.device === "cuda") {
-    const gpu = hardware.gpus[0];
+  if (onGpu) {
+    const gpu = activeGpu(hardware);
     if (!gpu) {
       return {
         ...resource,
@@ -292,8 +280,8 @@ export function describeHardware(
   hardware: WorkerHardware,
 ): DetectedWorkerHardware {
   const ram = `${formatBytes(hardware.memory.availableBytes)} RAM free`;
-  if (hardware.device === "cuda" && hardware.gpus[0]) {
-    const gpu = hardware.gpus[0];
+  const gpu = activeGpu(hardware);
+  if (gpu) {
     return {
       kind: "gpu",
       name: gpu.name,
@@ -305,4 +293,10 @@ export function describeHardware(
     name: hardware.cpu.model ? shortCpuName(hardware.cpu.model) : "CPU",
     details: [`${hardware.cpu.logicalCores} threads`, ram],
   };
+}
+
+// The GPU the worker runs its models on, or null when they run on the CPU.
+function activeGpu(hardware: WorkerHardware): WorkerGpu | null {
+  if (hardware.device === "cpu") return null;
+  return hardware.gpus.find((gpu) => gpu.backend === hardware.device) ?? null;
 }

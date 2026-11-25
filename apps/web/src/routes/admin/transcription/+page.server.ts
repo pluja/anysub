@@ -1,4 +1,3 @@
-import type { WorkerDevice } from "@anysub/contracts";
 import { fail } from "@sveltejs/kit";
 
 import { requireAdminOrLogin } from "#lib/server/auth/session.ts";
@@ -16,16 +15,9 @@ import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals }) => {
   requireAdminOrLogin(locals);
-  const manifests = activeWorkerManifests(db);
-  const devices = new Set<WorkerDevice>();
-  for (const manifest of manifests) {
-    if (manifest.hardware) devices.add(manifest.hardware.device);
-  }
-  const defaults = readTranscriptionDefaults(db);
   return {
-    defaults,
-    models: transcriptionModelChoices(db, manifests, defaults.precision),
-    devices: [...devices],
+    defaults: readTranscriptionDefaults(db),
+    models: transcriptionModelChoices(db, activeWorkerManifests(db)),
     workers: modelInventoriesFor(db, "transcription"),
   };
 };

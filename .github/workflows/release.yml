@@ -242,6 +242,6 @@ jobs:
           fi
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" compose.yaml compose.cuda.yaml compose.remote.yaml \
+          gh release create "$GITHUB_REF_NAME" compose.yaml compose.cuda.yaml compose.vulkan.yaml compose.remote.yaml \
             --draft --verify-tag --title "Anysub $version" \
             --notes-file notes.md "${prerelease[@]}"

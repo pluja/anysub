@@ -84,7 +84,7 @@ export async function enqueueRemote(modelId: string) {
     modelId,
     language: null,
     audioTrack: null,
-    options: { alignment: true, maxLineLength: 32, batchSize: 8 },
+    options: { alignment: true, maxLineLength: 32 },
   });
   return project;
 }

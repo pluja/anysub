@@ -93,6 +93,7 @@ export function describeModel(
     recommended: isRecommended(model, fit.fit),
     ...fit,
     remote: null,
+    languages: model.languages === "all" ? null : [...model.languages],
   };
 }
 

@@ -38,12 +38,15 @@ beforeAll(async () => {
 });
 afterAll(() => rm(testState.dataRoot, { recursive: true, force: true }));
 
-function connectWorker(optionsSchema: Record<string, unknown>): void {
+function connectWorker(
+  optionsSchema: Record<string, unknown>,
+  languages: AdapterModel["languages"] = "all",
+): void {
   const model: AdapterModel = {
     id: "small",
     displayName: "Small",
     capabilities: ["transcribe"],
-    languages: "all",
+    languages,
     description: null,
     parameterCount: null,
     requiredVramBytes: null,
@@ -79,12 +82,14 @@ function connectWorker(optionsSchema: Record<string, unknown>): void {
   });
 }
 
-async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
+async function transcribe(
+  language: string | null = null,
+): Promise<TranscriptionJobPayload["options"]> {
   const project = seedProject({ mediaOriginalKey: "media/source.wav" });
   await enqueueTranscription(project.projectId, project.userId, {
     adapterId: "whispercpp",
     modelId: "small",
-    language: null,
+    language,
     audioTrack: null,
     options: { alignment: true, maxLineLength: 42 },
   });
@@ -94,10 +99,48 @@ async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
 }
 
 describe("enqueueTranscription", () => {
-  it("passes the chosen options to a local model as they are", async () => {
-    connectWorker({ properties: {} });
+  it("passes the chosen options a local model takes as they are", async () => {
+    connectWorker({
+      properties: {
+        alignment: { type: "boolean" },
+        maxLineLength: { type: "integer" },
+      },
+    });
 
     expect(await transcribe()).toEqual({ alignment: true, maxLineLength: 42 });
+  });
+
+  it("refuses a language the model doesn't know", async () => {
+    connectWorker({ properties: {} }, ["en", "es", "pt"]);
+
+    await expect(transcribe("ja")).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Small doesn't know Japanese. Choose another language or model.",
+    });
+    expect(db.select().from(jobs).all()).toEqual([]);
+  });
+
+  it("drops options the local model does not take", async () => {
+    connectWorker({ properties: { alignment: { type: "boolean" } } });
+    const project = seedProject({ mediaOriginalKey: "media/source.wav" });
+
+    await enqueueTranscription(project.projectId, project.userId, {
+      adapterId: "whispercpp",
+      modelId: "small",
+      language: null,
+      audioTrack: null,
+      options: { alignment: true, maxLineLength: 42, prompt: "Anysub" },
+    });
+
+    const job = db.select({ payload: jobs.payload }).from(jobs).get();
+    if (job?.payload.kind !== "transcribe") throw new Error("Expected a job");
+    expect(job.payload.options).toEqual({ alignment: true });
+  });
+
+  it("leaves detection to the worker for a model with a language list", async () => {
+    connectWorker({ properties: {} }, ["en", "es", "pt"]);
+
+    await expect(transcribe(null)).resolves.toBeDefined();
   });
 });
 

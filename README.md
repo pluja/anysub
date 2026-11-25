@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/1d23abb7-8379-4ad3-8705-cbf8f5821c9c
 
 ## Features
 
-- Transcription with Whisper, from the `tiny` model to `large-v3-turbo`.
+- Transcription with Whisper, from the `tiny` model to `large-v3-turbo`, or with Parakeet, several times faster on a CPU for 25 European languages.
 - Word-level timings.
 - A subtitle editor with a waveform timeline, undo and autosave.
 - Warnings for subtitles that are too fast, too long, or overlap.

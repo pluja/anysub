@@ -58,6 +58,12 @@ export const ModelSchema = named(
     options: z
       .array(z.enum(TRANSCRIPTION_OPTIONS))
       .describe("The transcription options this model accepts."),
+    languages: z
+      .array(z.string())
+      .nullable()
+      .describe(
+        "The spoken languages this model knows, as language codes, or null for every language. A transcription in another language is refused.",
+      ),
   }),
 );
 
@@ -221,7 +227,7 @@ export const TranscriptionRequestSchema = named(
       .nullable()
       .optional()
       .describe(
-        "Spoken language as a language tag, such as `en`. Omit to detect it.",
+        "Spoken language as a language tag, such as `en`, or null to detect it. Omit to use the server's default.",
       ),
     alignment: z
       .boolean()

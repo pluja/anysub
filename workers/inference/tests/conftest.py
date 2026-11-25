@@ -12,6 +12,8 @@ from anysub_worker.models import (
     WorkerLease,
 )
 
+pytest_plugins = ["native_fakes"]
+
 
 # Tests never list the machine's real graphics devices.
 @pytest.fixture(autouse=True)

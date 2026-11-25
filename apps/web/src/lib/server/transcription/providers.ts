@@ -267,6 +267,7 @@ export function remoteTranscriptionModels(
           host,
           priceMicrosPerMinute: row.priceMicrosPerMinute,
         },
+        languages: null,
         optionsSchema: REMOTE_OPTIONS_SCHEMA,
       };
     });

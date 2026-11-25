@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from anysub_worker.adapter import AdapterExecutionError
-from anysub_worker.adapters.whispercpp.aligner import (
+from anysub_worker.adapters.native.aligner import (
     AlignedUnit,
     _Chunk,
     _group_segments,
@@ -107,3 +107,7 @@ def test_word_times_in_an_unexpected_shape_are_an_aligner_failure(
 
     with pytest.raises(AdapterExecutionError, match="without readable word times"):
         _read_units(path, 0.0)
+
+
+def test_a_chunk_without_words_has_no_word_times(tmp_path: Path) -> None:
+    assert _read_units(tmp_path / "words_1.json", 0.0) == []

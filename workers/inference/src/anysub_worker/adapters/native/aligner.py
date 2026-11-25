@@ -1,29 +1,27 @@
 """Word timing with the Qwen3 forced aligner, run through audio.cpp.
 
-whisper.cpp's own token times drift by seconds once voice detection trims the audio,
-while its segment times stay right. The aligner times the words inside each group
-of segments, and the times are copied back onto whisper.cpp's words, which keep the
-punctuation the aligner drops.
+The aligner times the words inside each group of transcribed segments, and the
+times are copied back onto the transcript's words, which keep the punctuation the
+aligner drops.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
-import wave
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
 
 from anysub_worker.adapter import AdapterExecutionError
+from anysub_worker.errors import describe_error
 from anysub_worker.transcripts.line_length import UNSPACED_LANGUAGES
 from anysub_worker.transcripts.segments import WhisperSegment, WhisperWord
 
-from .tools import run_tool
+from .audio import SAMPLE_RATE, AudioWindow, write_windows
+from .tools import AUDIOCPP_PROGRAM, run_tool
 
-ALIGNER_PROGRAM = "audiocpp_cli"
-SAMPLE_RATE = 16_000
-BYTES_PER_SAMPLE = 2
 MAX_CHUNK_SECONDS = 25.0
 CHUNK_PADDING_SECONDS = 0.3
 ALIGNER_LANGUAGES = {
@@ -40,6 +38,7 @@ ALIGNER_LANGUAGES = {
     "es": "Spanish",
 }
 NOT_A_LETTER = re.compile(r"[\W_]+")
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -60,6 +59,40 @@ def supports_language(language: str) -> bool:
     return language in ALIGNER_LANGUAGES
 
 
+async def align_or_explain(
+    segments: list[WhisperSegment],
+    *,
+    audio: Path,
+    language: str,
+    model: Path,
+    backend: str,
+    threads: int,
+    work_directory: Path,
+) -> tuple[list[WhisperSegment], str | None]:
+    """Returns the aligned segments, or the segments as they were and why alignment
+    did not happen. A failed alignment keeps the transcript."""
+    if not supports_language(language):
+        return segments, f"Word timing is not available for the language code {language}."
+    work_directory.mkdir()
+    try:
+        aligned = await align_segments(
+            segments,
+            audio=audio,
+            language=language,
+            model=model,
+            backend=backend,
+            threads=threads,
+            work_directory=work_directory,
+        )
+    except AdapterExecutionError as error:
+        fallback = describe_error(error)
+        LOGGER.warning(
+            "Forced alignment failed for %s, keeping the segments: %s", language, fallback
+        )
+        return segments, fallback
+    return aligned, None
+
+
 async def align_segments(
     segments: list[WhisperSegment],
     *,
@@ -75,7 +108,7 @@ async def align_segments(
     (work_directory / "requests.json").write_text(json.dumps({"requests": requests}))
     await run_tool(
         [
-            ALIGNER_PROGRAM,
+            AUDIOCPP_PROGRAM,
             "--task", "align",
             "--family", "qwen3_forced_aligner",
             "--model", str(model),
@@ -142,30 +175,27 @@ def _group_segments(segments: list[WhisperSegment]) -> list[_Chunk]:
 def _write_chunk_audio(
     chunks: list[_Chunk], audio: Path, work_directory: Path, language_name: str
 ) -> list[dict[str, str]]:
-    with wave.open(str(audio), "rb") as source:
-        if source.getframerate() != SAMPLE_RATE or source.getnchannels() != 1:
-            raise AdapterExecutionError("The prepared audio is not 16 kHz mono.", retryable=False)
-        total_frames = source.getnframes()
-        requests: list[dict[str, str]] = []
-        for chunk in chunks:
-            end = chunk.segments[-1]["end"] + CHUNK_PADDING_SECONDS
-            first = min(int(chunk.start * SAMPLE_RATE), total_frames)
-            last = min(int(end * SAMPLE_RATE), total_frames)
-            source.setpos(first)
-            path = work_directory / f"chunk_{chunk.id}.wav"
-            with wave.open(str(path), "wb") as output:
-                output.setnchannels(1)
-                output.setsampwidth(BYTES_PER_SAMPLE)
-                output.setframerate(SAMPLE_RATE)
-                output.writeframes(source.readframes(max(0, last - first)))
-            text = " ".join(segment["text"] for segment in chunk.segments)
-            requests.append(
-                {"id": chunk.id, "audio": str(path), "text": text, "language": language_name}
-            )
-    return requests
+    windows = [
+        AudioWindow(chunk.id, chunk.start, chunk.segments[-1]["end"] + CHUNK_PADDING_SECONDS)
+        for chunk in chunks
+    ]
+    paths = write_windows(audio, windows, work_directory)
+    return [
+        {
+            "id": chunk.id,
+            "audio": str(paths[chunk.id]),
+            "text": " ".join(segment["text"] for segment in chunk.segments),
+            "language": language_name,
+        }
+        for chunk in chunks
+    ]
 
 
 def _read_units(path: Path, offset: float) -> list[AlignedUnit]:
+    """The aligner writes no word file for a chunk whose text holds no words, such
+    as a lone music note."""
+    if not path.exists():
+        return []
     try:
         return [
             AlignedUnit(

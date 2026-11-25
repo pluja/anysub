@@ -1,8 +1,11 @@
+from pathlib import Path
+
 import pytest
 from fakes import FakeAdapter
 
 from anysub_worker.adapter import Adapter, TranscriptionAdapter
 from anysub_worker.adapters.madlad import adapter as madlad_adapter
+from anysub_worker.adapters.parakeet import adapter as parakeet_adapter
 from anysub_worker.adapters.whispercpp import adapter as whispercpp_adapter
 from anysub_worker.models import (
     REMOTE_ADAPTER_ID,
@@ -21,13 +24,29 @@ def test_registry_resolves_adapter_by_capability() -> None:
     assert adapter.manifest.display_name == "Deterministic test adapter"
 
 
-def test_discovery_registers_only_production_adapters(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_discovery_registers_only_production_adapters(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setattr(madlad_adapter, "find_spec", lambda name: object())
     monkeypatch.setattr(whispercpp_adapter.shutil, "which", lambda program: f"/bin/{program}")
+    monkeypatch.setattr(parakeet_adapter, "_voice_model", lambda: tmp_path)
 
     assert [adapter.manifest.id for adapter in AdapterRegistry.discover().adapters] == [
         "madlad",
+        "parakeet",
         "whispercpp",
+    ]
+
+
+def test_discovery_skips_parakeet_without_audiocpps_voice_model(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(madlad_adapter, "find_spec", lambda name: object())
+    monkeypatch.setattr(whispercpp_adapter.shutil, "which", lambda program: f"/bin/{program}")
+    monkeypatch.setattr(parakeet_adapter, "_voice_model", lambda: tmp_path / "missing")
+
+    assert "parakeet" not in [
+        adapter.manifest.id for adapter in AdapterRegistry.discover().adapters
     ]
 
 

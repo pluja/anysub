@@ -1,4 +1,5 @@
 import { isRecord } from "#lib/shared/is-record.ts";
+import { languageName } from "#lib/shared/languages.ts";
 import type { ProviderBrand } from "#lib/shared/provider-brands.ts";
 
 export type ModelFit = "good" | "caution" | "poor" | "unknown";
@@ -33,6 +34,8 @@ export type TranscriptionModel = {
   fitLabel: string;
   fitReason: string;
   remote: RemoteModelDetails | null;
+  // The spoken languages the model knows, or null for every language.
+  languages: string[] | null;
 };
 
 // What a model picker shows, for transcription and translation alike.
@@ -89,6 +92,28 @@ export function defaultModelKey(
       models[0]
     )?.key ?? ""
   );
+}
+
+// Detection, null, is left to the worker, which stops when the model doesn't
+// know what it hears.
+export function speaksLanguage(
+  model: Pick<TranscriptionModel, "languages">,
+  language: string | null,
+): boolean {
+  return (
+    language === null ||
+    model.languages === null ||
+    model.languages.includes(language)
+  );
+}
+
+// Why the model can't take the language, or null when it can.
+export function languageProblem(
+  model: Pick<TranscriptionModel, "displayName" | "languages">,
+  language: string | null,
+): string | null {
+  if (speaksLanguage(model, language)) return null;
+  return `${model.displayName} doesn't know ${languageName(language ?? "")}.`;
 }
 
 export function acceptsOption(

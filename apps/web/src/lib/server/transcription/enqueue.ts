@@ -20,6 +20,7 @@ import {
 } from "#lib/shared/limits.ts";
 import {
   acceptsOption,
+  languageProblem,
   parseModelKey,
 } from "#lib/shared/transcription-models.ts";
 
@@ -114,11 +115,13 @@ export async function enqueueTranscription(
     if (!model) {
       throw conflict("That model is not available on a connected worker.");
     }
-    // A remote model takes only the options its schema lists, without
-    // alignment.
-    const options: TranscriptionOptions = model.remote
-      ? remoteOptions(model.optionsSchema, request.options)
-      : request.options;
+    const problem = languageProblem(model, request.language);
+    if (problem) {
+      throw badRequest(`${problem} Choose another language or model.`);
+    }
+    // A model gets only the options its schema lists, since not every model
+    // takes alignment or a prompt.
+    const options = supportedOptions(model.optionsSchema, request.options);
 
     const audioTrack = request.audioTrack ?? 0;
     prepareTranscriptAudio(tx, { ...project, sourceStorageKey }, audioTrack);
@@ -158,7 +161,7 @@ export async function enqueueTranscription(
   });
 }
 
-function remoteOptions(
+function supportedOptions(
   optionsSchema: Record<string, unknown>,
   options: TranscriptionOptions,
 ): TranscriptionOptions {

@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from anysub_worker.adapter import AdapterExecutionError
-from anysub_worker.adapters.whispercpp import tools
-from anysub_worker.adapters.whispercpp.tools import run_tool
+from anysub_worker.adapters.native import tools
+from anysub_worker.adapters.native.tools import run_tool
 
 
 async def test_each_output_line_reaches_the_callback(tmp_path: Path) -> None:
@@ -55,3 +55,11 @@ async def test_a_line_over_the_limit_is_an_adapter_error(
     monkeypatch.setattr(tools, "MAX_LINE_BYTES", 1024)
     with pytest.raises(AdapterExecutionError, match="longer than"):
         await run_tool(["sh", "-c", "head -c 4096 /dev/zero | tr '\\0' x; echo"], cwd=tmp_path)
+
+
+async def test_a_failing_callback_keeps_its_own_error(tmp_path: Path) -> None:
+    async def reject(line: str) -> None:
+        raise ValueError("bad progress")
+
+    with pytest.raises(ValueError, match="bad progress"):
+        await run_tool(["sh", "-c", "echo one"], cwd=tmp_path, on_line=reject)

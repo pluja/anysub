@@ -49,7 +49,7 @@ The default stack does not include a database server, Redis, a search service, a
 
 - Python managed with `uv`.
 - A versioned, capability-based adapter SDK using standard Python package entry points.
-- whisper.cpp for ASR, with Silero voice detection.
+- whisper.cpp for ASR, with Silero voice detection, and Parakeet through audio.cpp for fast ASR in 25 European languages.
 - audio.cpp running the Qwen3 forced aligner for word timing.
 - CTranslate2 for MADLAD-400 translation.
 - Planned: Pyannote for optional speaker diarization. It is not a dependency yet.

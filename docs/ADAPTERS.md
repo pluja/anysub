@@ -1,6 +1,6 @@
 # Model adapters
 
-Status: protocol `1.1`. The production whisper.cpp and MADLAD-400 adapters are implemented.
+Status: protocol `1.1`. The production whisper.cpp, Parakeet and MADLAD-400 adapters are implemented.
 
 Anysub workers are model-agnostic. An adapter owns the model library and converts its output into versioned Anysub artifacts. The worker owns application authentication, job leases, retries, progress delivery, and result upload.
 
@@ -83,7 +83,7 @@ class MyAdapter:
 
 The worker validates that entry points implement the adapter protocol, rejects duplicate adapter IDs, and advertises installed manifests to the application. The application leases a job only to a worker that reports the requested adapter.
 
-The built-in `whispercpp` adapter is registered through this same entry-point group. It does not receive special scheduling or persistence behavior, so it also serves as a working reference for third-party ASR adapters. It runs the `whisper-cli` program of whisper.cpp with models `tiny`, `base`, `small`, `medium`, `large-v3`, and `large-v3-turbo`, then times the words with the Qwen3 forced aligner through `audiocpp_cli` from audio.cpp. Both run as child processes, so the async I/O loop stays free while a generic heartbeat renews the job lease.
+The built-in `whispercpp` adapter is registered through this same entry-point group. It does not receive special scheduling or persistence behavior, so it also serves as a working reference for third-party ASR adapters. It runs the `whisper-cli` program of whisper.cpp with models `tiny`, `base`, `small`, `medium`, `large-v3`, and `large-v3-turbo`, then times the words with the Qwen3 forced aligner through `audiocpp_cli` from audio.cpp. Both run as child processes, so the async I/O loop stays free while a generic heartbeat renews the job lease. The built-in `parakeet` adapter runs NVIDIA's Parakeet-TDT 0.6B v3 through `audiocpp_cli`: Silero cuts the audio into pieces at pauses, Parakeet transcribes them, and the same aligner refines the word times. Its manifest lists the 25 languages the model knows, and the application offers it only for those.
 
 ## Installation
 

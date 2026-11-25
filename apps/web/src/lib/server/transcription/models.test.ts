@@ -249,6 +249,20 @@ describe("available transcription models", () => {
     );
   });
 
+  it("carries the languages a model lists, and null for every language", () => {
+    const models = availableTranscriptionModels([
+      worker(cpu(12), [
+        model("parakeet", { languages: ["en", "es"] }),
+        model("small"),
+      ]),
+    ]);
+    const languagesOf = (id: string) =>
+      models.find((candidate) => candidate.modelId === id)?.languages;
+
+    expect(languagesOf("parakeet")).toEqual(["en", "es"]);
+    expect(languagesOf("small")).toBeNull();
+  });
+
   it("names the graphics card a worker runs its models on", () => {
     expect(detectedWorkerHardware([worker(vulkan(16), [])])).toEqual([
       {

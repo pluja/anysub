@@ -38,6 +38,7 @@
   import {
     acceptsOption,
     defaultModelKey,
+    languageProblem,
     type DetectedWorkerHardware,
   } from "#lib/shared/transcription-models.ts";
   import AudioTrackPicker from "./AudioTrackPicker.svelte";
@@ -108,11 +109,17 @@
   let language = $state(defaults.language ?? DETECT_LANGUAGE);
   // svelte-ignore state_referenced_locally
   let pickedAudioTrack = $state(audioTrack);
+  const spokenLanguage = $derived(
+    language === DETECT_LANGUAGE ? null : language,
+  );
+  const languageError = $derived(
+    selectedModel ? languageProblem(selectedModel, spokenLanguage) : null,
+  );
   const repeated = $derived(
     selectedModel &&
       matchingTranscript(transcripts, {
         modelKey: selectedModel.key,
-        language: language === DETECT_LANGUAGE ? null : language,
+        language: spokenLanguage,
         audioTrack: pickedAudioTrack,
       }),
   );
@@ -173,8 +180,38 @@
           {hardware}
           selectedKey={selectedModel?.key ?? ""}
           onpick={(key) => (pickedModelKey = key)}
+          engine={(model) => model.adapterName}
         />
-        <LanguagePicker bind:value={language} />
+        <div class="grid gap-1.5">
+          <LanguagePicker
+            bind:value={language}
+            languages={selectedModel?.languages ?? null}
+          />
+          {#if languageError}
+            <p
+              class="flex items-start gap-1.5 text-xs text-danger"
+              role="alert"
+            >
+              <span class="mt-px shrink-0" aria-hidden="true">
+                <Icon name="alert" size={14} />
+              </span>
+              <span>
+                {languageError} Choose one of its languages, or another model.
+              </span>
+            </p>
+          {:else if selectedModel?.languages && spokenLanguage === null}
+            <p class="flex items-start gap-1.5 text-xs text-text-muted">
+              <span class="mt-px shrink-0" aria-hidden="true">
+                <Icon name="globe" size={14} />
+              </span>
+              <span>
+                {selectedModel.displayName} knows {selectedModel.languages
+                  .length}
+                languages. A recording in another one stops with a message.
+              </span>
+            </p>
+          {/if}
+        </div>
         <details
           class="group rounded-lg border border-border"
           ontoggle={revealAdvancedOptions}
@@ -214,7 +251,7 @@
                     Word alignment
                   </span>
                   <span class="text-sm text-text-muted">
-                    Word-level timestamps, for editing and karaoke.
+                    Precise word-level timestamps, for editing and karaoke.
                     Transcription is faster if off.
                   </span>
                 </span>
@@ -300,6 +337,7 @@
           type="submit"
           class="w-full"
           loading={preparing}
+          disabled={languageError !== null}
         >
           <Icon name="activity" size={16} />
           Start transcription

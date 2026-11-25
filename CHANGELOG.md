@@ -4,19 +4,21 @@ Anysub follows [Semantic Versioning](https://semver.org). The web and worker ima
 
 ## [Unreleased]
 
-This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards, runs on ARM64, and comes in much smaller images.
+This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards, runs on ARM64, and comes in much smaller images. It also adds Parakeet v3, a second speech model that is several times faster on a CPU, for 25 European languages.
 
 WhisperX runs on PyTorch, and PyTorch only uses NVIDIA cards. Anyone with an AMD or Intel GPU, including the graphics built into most laptops, transcribed on the CPU. PyTorch also made the worker image 3 GB, and about 9 GB with CUDA. On top of that, WhisperX 3.8.6 held the transformers library back at a version with six known security advisories, which I could only ignore until WhisperX moved on.
 
 whisper.cpp and audio.cpp are C++ programs that need no Python machine learning libraries. The same code runs on the CPU, on any GPU with a Vulkan driver, and on NVIDIA cards through CUDA. The CPU worker image is now 1.1 GB and the NVIDIA one 1.9 GB.
 
-Without a GPU, transcription now takes about twice as long: a 7-minute clip with Large v3 Turbo took 176 seconds on a Ryzen 7 8845HS, against about 90 with WhisperX. The same laptop's built-in Radeon graphics, which WhisperX couldn't use, does it in 54 seconds. Word timing also covers fewer languages than before.
+Whisper on a CPU is slower than WhisperX was: a 7-minute Spanish clip with Large v3 Turbo took 176 seconds on a Ryzen 7 8845HS, against about 90 with WhisperX. Parakeet v3 transcribes the same clip in 97 seconds on that CPU with precise word timing, or 40 without. The laptop's built-in Radeon graphics, which WhisperX couldn't use, runs Large v3 Turbo in 54 seconds and Parakeet in 31. Word timing also covers fewer languages than before.
 
 ### Added
 
 - AMD, Intel and other GPUs, built-in graphics included, transcribe through Vulkan with `compose.vulkan.yaml`. See [GPUs](docs/GPU.md).
 - The worker finds a GPU it can reach and uses it on its own. `ANYSUB_DEVICE=cpu` keeps the models on the CPU.
 - ARM64 images, for servers and boards such as the Raspberry Pi 5. The NVIDIA worker stays x86-64 only.
+- Parakeet v3, NVIDIA's speech model, in the model picker next to Whisper. It knows 25 European languages: with it chosen, the language list shows only those, and a recording detected in another language stops with a message. It times every word itself, and in the aligner's languages the aligner refines those times unless you turn off word alignment. Where it writes far too little for the speech, as it can on unusual speech such as old legal Spanish, Whisper transcribes that passage again. A fluent slip into English can still get through, so Whisper stays the safer choice for such recordings. It can't take a prompt.
+- `GET /api/v1/models` lists the `languages` a model knows, and a transcription in another language is refused.
 
 ### Changed
 

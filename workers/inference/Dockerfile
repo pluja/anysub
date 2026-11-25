@@ -12,10 +12,12 @@ ARG AUDIO_CPP_COMMIT=423d43fc58b0ba993bbf23348b1bf2176c6f9c26
 
 FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
 
-# whisper.cpp transcribes and audio.cpp aligns words. Both are portable builds:
+# whisper.cpp transcribes with Whisper, and audio.cpp runs Parakeet, Silero
+# voice detection and the Qwen3 aligner. Both are portable builds:
 # ggml picks the fastest CPU kernels at runtime and loads each GPU backend only
 # when its driver is present, so one image runs with or without a GPU.
-# audio.cpp builds only the aligner it runs.
+# audio.cpp builds only the models the worker runs: the Qwen3 aligner and
+# Parakeet, with Silero voice detection from its core.
 FROM docker.io/library/python:3.12.16-slim-trixie AS engines-build-cpu
 
 RUN apt-get update \
@@ -37,7 +39,7 @@ RUN git clone --depth 1 --recurse-submodules --shallow-submodules --branch "$AUD
       https://github.com/0xShug0/audio.cpp /src/audio.cpp \
     && test "$(git -C /src/audio.cpp rev-parse HEAD)" = "$AUDIO_CPP_COMMIT" \
     && cmake -S /src/audio.cpp -B /build/audio.cpp -DCMAKE_BUILD_TYPE=Release \
-      -DAUDIOCPP_DEPLOYMENT_BUILD=ON -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=qwen3_forced_aligner \
+      -DAUDIOCPP_DEPLOYMENT_BUILD=ON -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=qwen3_forced_aligner,parakeet_tdt \
       -DENGINE_ENABLE_VULKAN=ON -DENGINE_ENABLE_NATIVE_CPU=OFF -DENGINE_ENABLE_CPU_ALL_VARIANTS=ON \
       -DCMAKE_BUILD_RPATH='$ORIGIN' \
     && cmake --build /build/audio.cpp -j"$(nproc)" --target audiocpp_cli
@@ -72,7 +74,7 @@ RUN git clone --depth 1 --recurse-submodules --shallow-submodules --branch "$AUD
       https://github.com/0xShug0/audio.cpp /src/audio.cpp \
     && test "$(git -C /src/audio.cpp rev-parse HEAD)" = "$AUDIO_CPP_COMMIT" \
     && cmake -S /src/audio.cpp -B /build/audio.cpp -DCMAKE_BUILD_TYPE=Release \
-      -DAUDIOCPP_DEPLOYMENT_BUILD=ON -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=qwen3_forced_aligner \
+      -DAUDIOCPP_DEPLOYMENT_BUILD=ON -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=qwen3_forced_aligner,parakeet_tdt \
       -DENGINE_ENABLE_CUDA=ON -DGGML_CUDA_NCCL=OFF -DENGINE_ENABLE_NATIVE_CPU=OFF -DENGINE_ENABLE_CPU_ALL_VARIANTS=ON \
       -DCMAKE_CUDA_ARCHITECTURES="$ANYSUB_CUDA_ARCHITECTURES" \
       -DCMAKE_BUILD_RPATH='$ORIGIN' \
@@ -99,7 +101,12 @@ RUN apt-get update \
 
 COPY --from=engines-build-cpu /build/whisper.cpp/bin /opt/whisper.cpp
 COPY --from=engines-build-cpu /build/audio.cpp/bin /opt/audio.cpp
-RUN whisper-cli --help > /dev/null && audiocpp_cli --version
+COPY --from=engines-build-cpu /src/audio.cpp/assets/framework/models/silero_vad /opt/audio.cpp/silero_vad
+RUN whisper-cli --help > /dev/null \
+    && ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 1 /tmp/silence.wav \
+    && audiocpp_cli --task vad --family silero_vad --model /opt/audio.cpp/silero_vad \
+      --backend cpu --audio /tmp/silence.wav --vad-chunks-out /tmp/windows.json > /dev/null \
+    && rm /tmp/silence.wav /tmp/windows.json
 
 FROM base AS engines-true-cuda
 
@@ -115,7 +122,12 @@ RUN apt-get update \
 
 COPY --from=engines-build-cuda /build/whisper.cpp/bin /opt/whisper.cpp
 COPY --from=engines-build-cuda /build/audio.cpp/bin /opt/audio.cpp
-RUN whisper-cli --help > /dev/null && audiocpp_cli --version
+COPY --from=engines-build-cuda /src/audio.cpp/assets/framework/models/silero_vad /opt/audio.cpp/silero_vad
+RUN whisper-cli --help > /dev/null \
+    && ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 1 /tmp/silence.wav \
+    && audiocpp_cli --task vad --family silero_vad --model /opt/audio.cpp/silero_vad \
+      --backend cpu --audio /tmp/silence.wav --vad-chunks-out /tmp/windows.json > /dev/null \
+    && rm /tmp/silence.wav /tmp/windows.json
 
 FROM base AS engines-false-cpu
 
@@ -204,7 +216,7 @@ RUN if [ "$ANYSUB_ACCELERATOR" = cuda ]; then \
 
 RUN ["/app/.venv/bin/anysub-adapters"]
 RUN if [ "$ANYSUB_LOCAL_MODELS" = true ]; then \
-      /app/.venv/bin/python -c "from anysub_worker.registry import AdapterRegistry; ids = [adapter.manifest.id for adapter in AdapterRegistry.discover().adapters]; assert ids == ['madlad', 'whispercpp'], ids; print('Local model adapters verified')"; \
+      /app/.venv/bin/python -c "from anysub_worker.registry import AdapterRegistry; ids = [adapter.manifest.id for adapter in AdapterRegistry.discover().adapters]; assert ids == ['madlad', 'parakeet', 'whispercpp'], ids; print('Local model adapters verified')"; \
     else \
       /app/.venv/bin/python -c "import shutil; from importlib.util import find_spec; import anysub_worker.remote.transcribe; assert find_spec('ctranslate2') is None and shutil.which('whisper-cli') is None; print('Remote-only runtime verified')"; \
     fi

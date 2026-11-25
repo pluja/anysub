@@ -3,11 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from anysub_worker.options import MAX_LINE_LENGTH, PROMPT, BooleanOption
+from anysub_worker.options import ALIGNMENT, MAX_LINE_LENGTH, PROMPT
 
-ALIGNMENT = BooleanOption(
-    name="alignment", default=True, description="Refine segments to word-level timestamps."
-)
 OPTIONS = (ALIGNMENT, MAX_LINE_LENGTH, PROMPT)
 
 

@@ -7,11 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from anysub_worker.adapter import AdapterExecutionError, ProgressReporter
+from anysub_worker.adapters.native.tools import WHISPER_PROGRAM, run_tool
 from anysub_worker.transcripts.segments import WhisperSegment
 
-from .tools import run_tool
-
-WHISPER_PROGRAM = "whisper-cli"
 PROGRESS_LINE = re.compile(r"progress\s*=\s*(\d+)%")
 # Silero's defaults cut quiet phrase endings in the benchmark, which loses words
 # in languages such as Spanish. These keep more of the speech around each pause.
@@ -21,7 +19,8 @@ VAD_ARGUMENTS = ("-vt", "0.35", "-vsd", "500", "-vp", "200")
 @dataclass(frozen=True)
 class WhisperRun:
     model: Path
-    vad_model: Path
+    # None for audio that is already speech, such as a piece voice detection cut.
+    vad_model: Path | None
     audio: Path
     language: str | None
     prompt: str | None
@@ -45,11 +44,12 @@ async def transcribe_file(
         "-f", str(run.audio),
         "-l", run.language or "auto",
         "-t", str(run.threads),
-        "--vad", "-vm", str(run.vad_model), *VAD_ARGUMENTS,
         "-oj", "-of", str(output_stem),
         # Not -np: it also silences ggml, whose log names an out-of-memory failure.
         "-pp",
     ]  # fmt: skip
+    if run.vad_model is not None:
+        arguments += ["--vad", "-vm", str(run.vad_model), *VAD_ARGUMENTS]
     if run.prompt:
         arguments += ["--prompt", run.prompt]
     if not run.use_gpu:

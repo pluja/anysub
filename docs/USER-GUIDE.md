@@ -47,6 +47,9 @@ A model downloads the first time you use it, unless the owner downloaded it alre
 | Medium         | Hard audio                 | Slow, needs more memory       |
 | Large v3 Turbo | Near-Large quality, faster | Default on a GPU that fits it |
 | Large v3       | Best accuracy              | Best with a GPU               |
+| Parakeet v3    | European languages, fast   | Several times faster on a CPU |
+
+Whisper models know about 100 languages. Parakeet v3 knows 25 European ones: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. With Parakeet chosen, the language list shows only those. On **Detect automatically**, a recording in another language stops with a message to use a Whisper model. Parakeet can't take a [prompt](#prompt). On unusual speech, such as old legal Spanish, it can lose its way: where it writes far too little for the speech, Whisper transcribes that passage again, but a fluent slip into English can still get through. Whisper is the safer choice for such recordings.
 
 The picker marks each model as **Recommended**, **Runs well**, **May be slow**, **Not recommended** or **Not checked**, based on your worker's hardware. A green download icon means the model is already downloaded.
 

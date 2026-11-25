@@ -28,5 +28,6 @@ export function modelsForApi(): ApiModel[] {
     options: TRANSCRIPTION_OPTIONS.filter((option) =>
       acceptsOption(model.optionsSchema, option),
     ),
+    languages: model.languages,
   }));
 }

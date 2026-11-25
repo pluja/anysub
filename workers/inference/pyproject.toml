@@ -22,6 +22,7 @@ anysub-protocol-schema = "anysub_worker.cli:export_protocol_schema"
 
 [project.entry-points."anysub.adapters"]
 madlad = "anysub_worker.adapters.madlad.adapter:InstalledMadladAdapter"
+parakeet = "anysub_worker.adapters.parakeet.adapter:InstalledParakeetAdapter"
 whispercpp = "anysub_worker.adapters.whispercpp.adapter:InstalledWhisperCppAdapter"
 
 [project.optional-dependencies]

@@ -7,6 +7,8 @@ from pathlib import Path
 
 from anysub_worker.adapter import AdapterExecutionError
 
+WHISPER_PROGRAM = "whisper-cli"
+AUDIOCPP_PROGRAM = "audiocpp_cli"
 ERROR_TAIL_LINES = 20
 # asyncio refuses lines over 64 KiB by default, and a tool may print its
 # results as one JSON line.
@@ -40,17 +42,12 @@ async def run_tool(
     tail: deque[str] = deque(maxlen=ERROR_TAIL_LINES)
     program = Path(arguments[0]).name
     try:
-        async for raw_line in process.stdout:
+        while raw_line := await _read_line(process.stdout, program):
             line = raw_line.decode("utf-8", errors="replace").rstrip()
             tail.append(line)
             if on_line is not None:
                 await on_line(line)
         await process.wait()
-    except ValueError as error:
-        raise AdapterExecutionError(
-            f"{program} printed a line longer than {MAX_LINE_BYTES // 1024**2} MiB.",
-            retryable=False,
-        ) from error
     finally:
         if process.returncode is None:
             process.kill()
@@ -59,6 +56,16 @@ async def run_tool(
     exit_code = await process.wait()
     if exit_code != 0:
         raise tool_failure(program, exit_code, list(tail))
+
+
+async def _read_line(stream: asyncio.StreamReader, program: str) -> bytes:
+    try:
+        return await stream.readline()
+    except ValueError as error:
+        raise AdapterExecutionError(
+            f"{program} printed a line longer than {MAX_LINE_BYTES // 1024**2} MiB.",
+            retryable=False,
+        ) from error
 
 
 def tool_failure(program: str, exit_code: int, output: list[str]) -> AdapterExecutionError:

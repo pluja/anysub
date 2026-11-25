@@ -33,9 +33,10 @@ def split_subtitle_segments(
     segments: list[WhisperSegment], *, language: str, max_line_length: int
 ) -> list[WhisperSegment]:
     splitter = _PhraseSplitter(language, max_line_length)
+    segments = _words_in_order(segments)
     output: list[WhisperSegment] = []
     for index, segment in enumerate(segments):
-        next_start = segments[index + 1]["start"] if index + 1 < len(segments) else None
+        next_start = _start_of(segments[index + 1]) if index + 1 < len(segments) else None
         for phrase in splitter.split(segment, next_start):
             output.extend(
                 enforce_max_line_length(
@@ -48,6 +49,34 @@ def split_subtitle_segments(
                 )
             )
     return output
+
+
+# Aligned chunks are padded, so the first word of one chunk can land inside the
+# last word of the one before. A word never starts before the previous word ends.
+def _words_in_order(segments: list[WhisperSegment]) -> list[WhisperSegment]:
+    previous_end = 0.0
+    ordered: list[WhisperSegment] = []
+    for segment in segments:
+        words: list[WhisperWord] = []
+        for word in segment.get("words") or []:
+            if "start" not in word or "end" not in word:
+                words.append(word)
+                continue
+            start = max(word["start"], previous_end)
+            previous_end = max(word["end"], start)
+            in_order: WhisperWord = {"word": word["word"], "start": start, "end": previous_end}
+            words.append(in_order)
+        ordered.append({**segment, "words": words} if "words" in segment else segment)
+    return ordered
+
+
+# Where the cue made from a segment starts: at its first timed word, which the
+# aligner can place apart from where the engine started the segment.
+def _start_of(segment: WhisperSegment) -> float:
+    return next(
+        (word["start"] for word in segment.get("words") or [] if "start" in word),
+        segment["start"],
+    )
 
 
 class _PhraseSplitter:
@@ -74,7 +103,7 @@ class _PhraseSplitter:
         for first, last in self._phrase_ranges(tokens):
             following = timed[last + 1].start if last + 1 < len(timed) else next_start
             end = timed[last].end
-            if following is not None and following - end <= GAP_TO_CLOSE_SECONDS:
+            if following is not None and 0 <= following - end <= GAP_TO_CLOSE_SECONDS:
                 end = following
             phrases.append(
                 {

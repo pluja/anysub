@@ -4,6 +4,7 @@ import {
   defaultModelKey,
   modelKey,
   parseModelKey,
+  speaksLanguage,
 } from "./transcription-models";
 
 function model(key: string, modelId: string, recommended = false) {
@@ -39,5 +40,23 @@ describe("defaultModelKey", () => {
 
   it("is empty without models", () => {
     expect(defaultModelKey([])).toBe("");
+  });
+});
+
+describe("speaksLanguage", () => {
+  const european = { languages: ["en", "es", "pt"] };
+
+  it("takes any language for a model without a list", () => {
+    expect(speaksLanguage({ languages: null }, "ja")).toBe(true);
+  });
+
+  it("checks a model's list by the exact code the worker receives", () => {
+    expect(speaksLanguage(european, "es")).toBe(true);
+    expect(speaksLanguage(european, "ja")).toBe(false);
+    expect(speaksLanguage(european, "pt-BR")).toBe(false);
+  });
+
+  it("leaves detection to the worker", () => {
+    expect(speaksLanguage(european, null)).toBe(true);
   });
 });

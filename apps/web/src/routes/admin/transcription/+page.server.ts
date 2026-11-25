@@ -11,6 +11,7 @@ import {
 } from "#lib/server/settings/instance.ts";
 import { transcriptionModelChoices } from "#lib/server/transcription/models.ts";
 import { activeWorkerManifests } from "#lib/server/workers/presence.ts";
+import { languageProblem } from "#lib/shared/transcription-models.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -28,6 +29,20 @@ export const actions: Actions = {
     requireAdminOrLogin(locals);
     const parsed = parseTranscriptionDefaults(await request.formData());
     if ("problem" in parsed) return fail(400, { problem: parsed.problem });
+    const { model, language } = parsed.value;
+    const defaultModel = transcriptionModelChoices(
+      db,
+      activeWorkerManifests(db),
+    ).find((choice) => choice.key === model);
+    const problem = defaultModel && languageProblem(defaultModel, language);
+    if (problem) {
+      return fail(400, {
+        problem: {
+          field: "language",
+          message: `${problem} Choose another default language or model.`,
+        },
+      });
+    }
     updateInstanceSettings(parsed.value);
     return { saved: true };
   },

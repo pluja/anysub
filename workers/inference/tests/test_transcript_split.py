@@ -141,3 +141,51 @@ def test_a_trailing_mark_the_aligner_skipped_does_not_stretch_the_cue() -> None:
     first, _ = split_subtitle_segments([segment, later], language="fr", max_line_length=42)
 
     assert first["end"] == 1.4
+
+
+def test_a_cue_never_runs_into_the_next_one() -> None:
+    first: WhisperSegment = {
+        "start": 0.0,
+        "end": 3.0,
+        "text": "part of it.",
+        "words": timed_words("part of it.", start=1.9),
+    }
+    # The engine starts this segment later than the aligner places its first word.
+    second: WhisperSegment = {
+        "start": 3.5,
+        "end": 4.0,
+        "text": "Um you know",
+        "words": timed_words("Um you know", start=3.3),
+    }
+
+    cues = split_subtitle_segments([first, second], language="en", max_line_length=42)
+
+    assert [(cue["start"], cue["end"]) for cue in cues] == [(1.9, 3.3), (3.3, 4.7)]
+
+
+def test_words_never_start_before_the_previous_word_ends() -> None:
+    first: WhisperSegment = {
+        "start": 40.0,
+        "end": 41.8,
+        "text": "in the way.",
+        "words": [
+            {"word": "in", "start": 41.2, "end": 41.28},
+            {"word": "the", "start": 41.28, "end": 41.36},
+            {"word": "way.", "start": 41.36, "end": 41.76},
+        ],
+    }
+    # Aligned in the next padded chunk, which reaches back into the first one.
+    second: WhisperSegment = {
+        "start": 41.6,
+        "end": 42.4,
+        "text": "And so",
+        "words": [
+            {"word": "And", "start": 41.63, "end": 41.95},
+            {"word": "so", "start": 41.95, "end": 42.35},
+        ],
+    }
+
+    cues = split_subtitle_segments([first, second], language="en", max_line_length=42)
+
+    assert [(cue["start"], cue["end"]) for cue in cues] == [(41.2, 41.76), (41.76, 42.35)]
+    assert cues[1].get("words", [])[0] == {"word": "And", "start": 41.76, "end": 41.95}

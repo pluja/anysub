@@ -40,7 +40,7 @@ track=$(curl -s -H "$AUTH" "$API/projects/$project/transcriptions/$run" | jq -r 
 curl -s -H "$AUTH" -o talk.srt "$API/projects/$project/tracks/$track/export/srt"
 ```
 
-Options you leave out, such as the language or line length, take the defaults set under **Administration > Transcription**. A model refuses options it doesn't take: external models, for example, have no word alignment.
+Options you leave out, such as the language or line length, take the defaults set under **Administration > Transcription**. A model refuses options it doesn't take: external models, for example, have no word alignment. A model with a `languages` list in `GET /models` also refuses a `language` outside it.
 
 ## Large files
 

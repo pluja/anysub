@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 dependencies = [
-  "httpx>=0.28.1,<0.29",
+  "httpx>=0.28.1,<0.30",
   "pydantic>=2.11.7,<3",
   "pydantic-settings>=2.10.1,<3",
 ]

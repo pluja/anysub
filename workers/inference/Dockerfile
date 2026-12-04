@@ -10,7 +10,7 @@ ARG WHISPER_CPP_COMMIT=96ec4d9823e9d0211944172da35f9f29134af990
 ARG AUDIO_CPP_VERSION=v0.9.8
 ARG AUDIO_CPP_COMMIT=423d43fc58b0ba993bbf23348b1bf2176c6f9c26
 
-FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
 # whisper.cpp transcribes with Whisper, and audio.cpp runs Parakeet, Silero
 # voice detection and the Qwen3 aligner. Both are portable builds:

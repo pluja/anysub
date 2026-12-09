@@ -126,10 +126,13 @@ def _timed(words: list[str]) -> list[dict[str, object]]:
 
 
 @pytest.fixture
-def tools(monkeypatch: pytest.MonkeyPatch) -> FakeNativeTools:
+def tools(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeNativeTools:
     fake = FakeNativeTools()
     for module in (whispercpp_transcriber, parakeet_transcriber, aligner):
         monkeypatch.setattr(module, "run_tool", fake)
+    voice_model = tmp_path / "silero_vad"
+    voice_model.mkdir()
+    monkeypatch.setattr(parakeet_adapter, "_voice_model", lambda: voice_model)
 
     async def decode_audio(source: Path, track: int, output: Path) -> tuple[Path, int]:
         with wave.open(str(output), "wb") as audio:

@@ -21,7 +21,6 @@ vi.mock("#lib/server/env.ts", () => ({
 import { db } from "#lib/server/db/index.ts";
 import { jobs, projects, transcriptionRuns } from "#lib/server/db/schema.ts";
 import { seedProject } from "#lib/server/db/testing/fixtures.ts";
-import { updateInstanceSettings } from "#lib/server/settings/instance.ts";
 import { enqueueTranscription } from "#lib/server/transcription/enqueue.ts";
 import {
   connectWorker as connectManifest,
@@ -39,12 +38,15 @@ beforeAll(async () => {
 });
 afterAll(() => rm(testState.dataRoot, { recursive: true, force: true }));
 
-function connectWorker(optionsSchema: Record<string, unknown>): void {
+function connectWorker(
+  optionsSchema: Record<string, unknown>,
+  languages: AdapterModel["languages"] = "all",
+): void {
   const model: AdapterModel = {
     id: "small",
     displayName: "Small",
     capabilities: ["transcribe"],
-    languages: "all",
+    languages,
     description: null,
     parameterCount: null,
     requiredVramBytes: null,
@@ -68,8 +70,8 @@ function connectWorker(optionsSchema: Record<string, unknown>): void {
     adapters: [
       {
         protocolVersion: "1.1",
-        id: "whisperx",
-        displayName: "WhisperX",
+        id: "whispercpp",
+        displayName: "whisper.cpp",
         version: "1.0.0",
         description: null,
         models: [model],
@@ -80,12 +82,14 @@ function connectWorker(optionsSchema: Record<string, unknown>): void {
   });
 }
 
-async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
+async function transcribe(
+  language: string | null = null,
+): Promise<TranscriptionJobPayload["options"]> {
   const project = seedProject({ mediaOriginalKey: "media/source.wav" });
   await enqueueTranscription(project.projectId, project.userId, {
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
-    language: null,
+    language,
     audioTrack: null,
     options: { alignment: true, maxLineLength: 42 },
   });
@@ -95,22 +99,48 @@ async function transcribe(): Promise<TranscriptionJobPayload["options"]> {
 }
 
 describe("enqueueTranscription", () => {
-  it("applies the administrator's precision to adapters that offer it", async () => {
-    connectWorker({ properties: { precision: { type: "string" } } });
-    updateInstanceSettings({ precision: "precise" });
-
-    expect(await transcribe()).toEqual({
-      alignment: true,
-      maxLineLength: 42,
-      precision: "precise",
+  it("passes the chosen options a local model takes as they are", async () => {
+    connectWorker({
+      properties: {
+        alignment: { type: "boolean" },
+        maxLineLength: { type: "integer" },
+      },
     });
+
+    expect(await transcribe()).toEqual({ alignment: true, maxLineLength: 42 });
   });
 
-  it("leaves precision out for adapters without it", async () => {
-    connectWorker({ properties: {} });
-    updateInstanceSettings({ precision: "memory" });
+  it("refuses a language the model doesn't know", async () => {
+    connectWorker({ properties: {} }, ["en", "es", "pt"]);
 
-    expect(await transcribe()).not.toHaveProperty("precision");
+    await expect(transcribe("ja")).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Small doesn't know Japanese. Choose another language or model.",
+    });
+    expect(db.select().from(jobs).all()).toEqual([]);
+  });
+
+  it("drops options the local model does not take", async () => {
+    connectWorker({ properties: { alignment: { type: "boolean" } } });
+    const project = seedProject({ mediaOriginalKey: "media/source.wav" });
+
+    await enqueueTranscription(project.projectId, project.userId, {
+      adapterId: "whispercpp",
+      modelId: "small",
+      language: null,
+      audioTrack: null,
+      options: { alignment: true, maxLineLength: 42, prompt: "Anysub" },
+    });
+
+    const job = db.select({ payload: jobs.payload }).from(jobs).get();
+    if (job?.payload.kind !== "transcribe") throw new Error("Expected a job");
+    expect(job.payload.options).toEqual({ alignment: true });
+  });
+
+  it("leaves detection to the worker for a model with a language list", async () => {
+    connectWorker({ properties: {} }, ["en", "es", "pt"]);
+
+    await expect(transcribe(null)).resolves.toBeDefined();
   });
 });
 
@@ -140,7 +170,7 @@ function transcribeTrack(
   audioTrack: number | null,
 ) {
   return enqueueTranscription(project.projectId, project.userId, {
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
     language: null,
     audioTrack,

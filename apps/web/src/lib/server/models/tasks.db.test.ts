@@ -64,8 +64,8 @@ function connectWorker(
     adapters: [
       {
         protocolVersion: "1.1",
-        id: "whisperx",
-        displayName: "WhisperX",
+        id: "whispercpp",
+        displayName: "whisper.cpp",
         version: "1.0.0",
         description: null,
         models,
@@ -88,7 +88,7 @@ function inventoryModel(workerId: string, modelId: string) {
 function download(workerId: string, modelId = "small") {
   requestModelTask({
     workerId,
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId,
     action: "download",
   });
@@ -161,7 +161,7 @@ describe("model downloads", () => {
     const worker = connectWorker();
     requestModelTask({
       workerId: worker.workerId,
-      adapterId: "whisperx",
+      adapterId: "whispercpp",
       modelId: "tiny",
       action: "delete",
     });
@@ -196,7 +196,7 @@ describe("model downloads", () => {
     expect(() =>
       requestModelTask({
         workerId: worker.workerId,
-        adapterId: "whisperx",
+        adapterId: "whispercpp",
         modelId: "small",
         action: "delete",
       }),

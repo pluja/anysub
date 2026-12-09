@@ -34,7 +34,7 @@ const API_KEY_HINT_LENGTH = 4;
 const MIN_KEY_LENGTH_FOR_HINT = 16;
 
 // The options a remote model takes. The provider times the words itself, so
-// alignment, batch size and precision do not apply.
+// alignment does not apply.
 const REMOTE_OPTIONS_SCHEMA = {
   type: "object",
   properties: {
@@ -267,6 +267,7 @@ export function remoteTranscriptionModels(
           host,
           priceMicrosPerMinute: row.priceMicrosPerMinute,
         },
+        languages: null,
         optionsSchema: REMOTE_OPTIONS_SCHEMA,
       };
     });

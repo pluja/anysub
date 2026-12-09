@@ -4,12 +4,21 @@ import pytest
 from fakes import RecordingClient
 from pydantic import AnyHttpUrl
 
+from anysub_worker import devices
 from anysub_worker.config import AdapterRuntimeSettings, WorkerSettings
 from anysub_worker.models import (
     MediaPreparationJobPayload,
     TranscriptionJobPayload,
     WorkerLease,
 )
+
+pytest_plugins = ["native_fakes"]
+
+
+# Tests never list the machine's real graphics devices.
+@pytest.fixture(autouse=True)
+def no_gpus(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(devices, "detected_gpus", lambda: ())
 
 
 @pytest.fixture

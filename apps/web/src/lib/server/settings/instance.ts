@@ -5,7 +5,6 @@ import {
   CUSTOM_UPLOAD_LIMIT,
   DEFAULT_INSTANCE_SETTINGS,
   GIB,
-  isPrecision,
   MAX_LINE_LENGTH,
   MAX_UPLOAD_LIMIT_GIB,
   MIN_LINE_LENGTH,
@@ -32,9 +31,9 @@ export function readInstanceSettings(
 export function readTranscriptionDefaults(
   executor: Executor = db,
 ): TranscriptionDefaults {
-  const { model, language, alignment, maxLineLength, precision } =
+  const { model, language, alignment, maxLineLength } =
     readInstanceSettings(executor);
-  return { model, language, alignment, maxLineLength, precision };
+  return { model, language, alignment, maxLineLength };
 }
 
 export function updateInstanceSettings(
@@ -55,7 +54,6 @@ export function parseTranscriptionDefaults(
   const model = String(form.get("model") ?? AUTOMATIC_MODEL);
   const language = String(form.get("language") ?? DETECT_LANGUAGE).trim();
   const maxLineLength = Number(form.get("maxLineLength"));
-  const precision = String(form.get("precision") ?? "");
 
   if (model !== AUTOMATIC_MODEL && !parseModelKey(model)) {
     return problem("model", "Choose a model from the list.");
@@ -73,16 +71,12 @@ export function parseTranscriptionDefaults(
       `Use a length between ${MIN_LINE_LENGTH} and ${MAX_LINE_LENGTH} characters.`,
     );
   }
-  if (!isPrecision(precision)) {
-    return problem("precision", "Choose one of the precision options.");
-  }
   return {
     value: {
       model: model === AUTOMATIC_MODEL ? null : model,
       language: language === DETECT_LANGUAGE ? null : language,
       alignment: form.get("alignment") === "on",
       maxLineLength,
-      precision,
     },
   };
 }

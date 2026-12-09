@@ -4,7 +4,6 @@
   import FormMessage from "#lib/admin/FormMessage.svelte";
   import { FormSubmission } from "#lib/admin/form-submission.svelte.ts";
   import LineLengthSetting from "#lib/admin/LineLengthSetting.svelte";
-  import PrecisionChoice from "#lib/admin/PrecisionChoice.svelte";
   import SectionHeader from "#lib/admin/SectionHeader.svelte";
   import SettingsCard from "#lib/admin/SettingsCard.svelte";
   import WorkerModels from "#lib/admin/WorkerModels.svelte";
@@ -87,7 +86,7 @@
   <SettingsCard
     icon="words"
     title="Word timing"
-    description="Alignment gives every word its own timestamp, so subtitles start and end exactly on the speech. It takes a little longer and fetches a small model for each language."
+    description="Alignment gives every word its own timestamp, so subtitles start and end exactly on the speech. It takes a little longer, and works in English, Chinese, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian and Spanish."
   >
     <label
       class="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-surface-sunken px-3 py-2.5"
@@ -118,14 +117,6 @@
     {#if form?.problem?.field === "maxLineLength"}
       <p class="text-sm text-danger" role="alert">{form.problem.message}</p>
     {/if}
-  </SettingsCard>
-
-  <SettingsCard
-    icon="gauge"
-    title="Precision"
-    description="How finely the model's numbers are stored while it runs. Applies to every transcription, on every worker."
-  >
-    <PrecisionChoice initial={data.defaults.precision} devices={data.devices} />
   </SettingsCard>
 
   <div

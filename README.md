@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/1d23abb7-8379-4ad3-8705-cbf8f5821c9c
 
 ## Features
 
-- Transcription with Whisper, from the `tiny` model to `large-v3-turbo`.
+- Transcription with Whisper, from the `tiny` model to `large-v3-turbo`, or with Parakeet, several times faster on a CPU for 25 European languages.
 - Word-level timings.
 - A subtitle editor with a waveform timeline, undo and autosave.
 - Warnings for subtitles that are too fast, too long, or overlap.
@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/1d23abb7-8379-4ad3-8705-cbf8f5821c9c
 
 ## Install
 
-You need Linux on x86-64 with Docker and Docker Compose.
+You need Linux on x86-64 or ARM64 with Docker and Docker Compose.
 
 1. Create a folder and download the Compose file:
 
@@ -33,11 +33,19 @@ You need Linux on x86-64 with Docker and Docker Compose.
 
 2. **Optional.** Skip to step 3 to transcribe on the CPU. Otherwise, download one extra file into the same folder and turn it on:
 
-   - **NVIDIA GPU.** You need the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and a GTX 16xx, RTX 20xx or newer card.
+   - **NVIDIA GPU.** You need the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and a GTX 16xx, RTX 20xx or newer card. [Older cards](docs/GPU.md#older-nvidia-cards) need a build of their own.
 
      ```sh
      curl -fsSLO https://github.com/pluja/anysub/releases/latest/download/compose.cuda.yaml
      echo "COMPOSE_FILE=compose.yaml:compose.cuda.yaml" >> .env
+     ```
+
+   - **AMD, Intel or other GPU**, built-in graphics included. The worker uses it through Vulkan.
+
+     ```sh
+     curl -fsSLO https://github.com/pluja/anysub/releases/latest/download/compose.vulkan.yaml
+     echo "COMPOSE_FILE=compose.yaml:compose.vulkan.yaml" >> .env
+     echo "ANYSUB_RENDER_GROUP=$(stat -c %g /dev/dri/renderD128)" >> .env
      ```
 
    - **External providers only.** If you only transcribe with a service such as OpenAI or Groq, this smaller worker leaves out the local models and needs no GPU. Add the service under **Administration > External providers** once Anysub runs. See [External providers](docs/PROVIDERS.md).
@@ -55,9 +63,9 @@ You need Linux on x86-64 with Docker and Docker Compose.
 
 4. Open `http://localhost:5173` and create your account. It asks for a setup code, which `docker compose logs web` shows.
 
-A GPU transcribes several times faster than a CPU. AMD and Intel GPUs aren't supported yet, but I plan to add them.
+A GPU transcribes several times faster than a CPU.
 
-[Install](docs/INSTALL.md) covers Podman, reverse proxies and building from source. [NVIDIA GPUs](docs/GPU.md) helps when the GPU doesn't work.
+[Install](docs/INSTALL.md) covers Podman, reverse proxies and building from source. [GPUs](docs/GPU.md) helps when the GPU doesn't work.
 
 ## Coming from Whishper 3
 
@@ -70,7 +78,6 @@ Whishper 3 is no longer maintained, and Anysub can't read its data. [Coming from
 - Import from a URL or an existing subtitle file.
 - More than one account.
 - Workers on other machines.
-- ARM images.
 
 These will come in 4.x releases. See the [changelog](CHANGELOG.md).
 

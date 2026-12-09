@@ -19,7 +19,7 @@ function seedTranscript(projectId: string, createdAt: number): string {
     .insert(subtitleTracks)
     .values({
       projectId,
-      name: "whisperx · small",
+      name: "whispercpp · small",
       language: "en",
       createdAt: new Date(createdAt),
     })

@@ -52,8 +52,8 @@ function worker(
     adapters: [
       {
         protocolVersion: "1.1",
-        id: "whisperx",
-        displayName: "WhisperX",
+        id: "whispercpp",
+        displayName: "whisper.cpp",
         version: "1",
         description: null,
         models,
@@ -76,6 +76,21 @@ function cpu(availableGib: number, totalGib = 16): WorkerHardware {
   };
 }
 
+function vulkan(vramGib: number): WorkerHardware {
+  return {
+    device: "vulkan",
+    cpu: { model: null, logicalCores: 16 },
+    memory: { totalBytes: 32 * GIB, availableBytes: 24 * GIB },
+    gpus: [
+      {
+        name: "AMD Radeon Graphics",
+        backend: "vulkan",
+        totalMemoryBytes: vramGib * GIB,
+      },
+    ],
+  };
+}
+
 function cuda(vramGib: number): WorkerHardware {
   return {
     device: "cuda",
@@ -93,15 +108,15 @@ describe("available transcription models", () => {
       downloadSizeBytes: 486_212_372,
       downloaded: true,
     });
-    const models = availableTranscriptionModels(
-      [worker(null, [small]), worker(null, [{ ...small, downloaded: false }])],
-      "auto",
-    );
+    const models = availableTranscriptionModels([
+      worker(null, [small]),
+      worker(null, [{ ...small, downloaded: false }]),
+    ]);
 
     expect(models).toEqual([
       expect.objectContaining({
-        key: "whisperx:small",
-        adapterId: "whisperx",
+        key: "whispercpp:small",
+        adapterId: "whispercpp",
         modelId: "small",
         downloadSizeBytes: 486_212_372,
         downloaded: true,
@@ -112,19 +127,16 @@ describe("available transcription models", () => {
   });
 
   it("scores each model against the worker hardware", () => {
-    const models = availableTranscriptionModels(
-      [
-        worker(cpu(6, 8), [
-          model("small", {
-            parameterCount: 244_000_000,
-            recommendedRamBytes: 4 * GIB,
-            downloaded: false,
-          }),
-          model("medium", { recommendedRamBytes: 8 * GIB }),
-        ]),
-      ],
-      "auto",
-    );
+    const models = availableTranscriptionModels([
+      worker(cpu(6, 8), [
+        model("small", {
+          parameterCount: 244_000_000,
+          recommendedRamBytes: 4 * GIB,
+          downloaded: false,
+        }),
+        model("medium", { recommendedRamBytes: 8 * GIB }),
+      ]),
+    ]);
 
     expect(models).toEqual([
       expect.objectContaining({
@@ -148,10 +160,9 @@ describe("available transcription models", () => {
   });
 
   it("warns when a large model fits RAM but is likely slow on CPU", () => {
-    const [medium] = availableTranscriptionModels(
-      [worker(cpu(12), [model("medium", { recommendedRamBytes: 8 * GIB })])],
-      "auto",
-    );
+    const [medium] = availableTranscriptionModels([
+      worker(cpu(12), [model("medium", { recommendedRamBytes: 8 * GIB })]),
+    ]);
 
     expect(medium).toEqual(
       expect.objectContaining({
@@ -165,17 +176,14 @@ describe("available transcription models", () => {
   });
 
   it("recommends Large v3 Turbo when it fits a CUDA worker", () => {
-    const [turbo] = availableTranscriptionModels(
-      [
-        worker(cuda(4), [
-          model("large-v3-turbo", {
-            requiredVramBytes: 3 * GIB,
-            recommendedRamBytes: 12 * GIB,
-          }),
-        ]),
-      ],
-      "auto",
-    );
+    const [turbo] = availableTranscriptionModels([
+      worker(cuda(4), [
+        model("large-v3-turbo", {
+          requiredVramBytes: 3 * GIB,
+          recommendedRamBytes: 12 * GIB,
+        }),
+      ]),
+    ]);
 
     expect(turbo).toEqual(
       expect.objectContaining({
@@ -189,33 +197,79 @@ describe("available transcription models", () => {
     );
   });
 
-  it("scales the memory estimate of models that take the precision", () => {
-    const manifests = [
-      worker(cuda(4), [
+  it("scores a Vulkan worker by the memory of its graphics card", () => {
+    const [turbo] = availableTranscriptionModels([
+      worker(vulkan(16), [
         model("large-v3-turbo", {
           requiredVramBytes: 3 * GIB,
-          optionsSchema: { properties: { precision: { type: "string" } } },
+          recommendedRamBytes: 6 * GIB,
         }),
-        model("fixed", { requiredVramBytes: 3 * GIB }),
       ]),
-    ];
-
-    expect(availableTranscriptionModels(manifests, "precise")).toEqual([
-      expect.objectContaining({
-        modelId: "large-v3-turbo",
-        fit: "poor",
-        recommended: false,
-        memoryRequirementBytes: 6 * GIB,
-      }),
-      expect.objectContaining({
-        modelId: "fixed",
-        fit: "good",
-        memoryRequirementBytes: 3 * GIB,
-      }),
     ]);
-    expect(availableTranscriptionModels(manifests, "memory")).toEqual([
-      expect.objectContaining({ modelId: "large-v3-turbo", fit: "good" }),
-      expect.objectContaining({ modelId: "fixed", fit: "good" }),
+
+    expect(turbo).toEqual(
+      expect.objectContaining({
+        fit: "good",
+        recommended: true,
+        memoryRequirementBytes: 3 * GIB,
+        memoryRequirementKind: "vram",
+      }),
+    );
+  });
+
+  it("scores a model without a graphics memory estimate against RAM", () => {
+    const [translator] = availableTranscriptionModels([
+      worker(vulkan(16), [
+        model("madlad-400-3b", { recommendedRamBytes: 6 * GIB }),
+      ]),
+    ]);
+
+    expect(translator).toEqual(
+      expect.objectContaining({
+        fit: "good",
+        memoryRequirementBytes: 6 * GIB,
+        memoryRequirementKind: "ram",
+      }),
+    );
+  });
+
+  it("does not take another backend's graphics card for the worker's own", () => {
+    const hardware = cuda(12);
+    const [turbo] = availableTranscriptionModels([
+      worker({ ...hardware, device: "vulkan" }, [
+        model("large-v3-turbo", { requiredVramBytes: 3 * GIB }),
+      ]),
+    ]);
+
+    expect(turbo).toEqual(
+      expect.objectContaining({
+        fit: "poor",
+        fitReason: "This worker has no usable graphics card.",
+      }),
+    );
+  });
+
+  it("carries the languages a model lists, and null for every language", () => {
+    const models = availableTranscriptionModels([
+      worker(cpu(12), [
+        model("parakeet", { languages: ["en", "es"] }),
+        model("small"),
+      ]),
+    ]);
+    const languagesOf = (id: string) =>
+      models.find((candidate) => candidate.modelId === id)?.languages;
+
+    expect(languagesOf("parakeet")).toEqual(["en", "es"]);
+    expect(languagesOf("small")).toBeNull();
+  });
+
+  it("names the graphics card a worker runs its models on", () => {
+    expect(detectedWorkerHardware([worker(vulkan(16), [])])).toEqual([
+      {
+        kind: "gpu",
+        name: "AMD Radeon Graphics",
+        details: ["16.0 GiB VRAM", "24.0 GiB RAM free"],
+      },
     ]);
   });
 

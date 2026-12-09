@@ -123,7 +123,7 @@ describe("processingStateChanged", () => {
     ...progress,
     id: "run",
     status: "running",
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
     audioTrack: 0,
     language: null,
@@ -175,7 +175,7 @@ describe("finishedRun", () => {
   const run = {
     id: "run",
     status: "running",
-    adapterId: "whisperx",
+    adapterId: "whispercpp",
     modelId: "small",
     audioTrack: 0,
     language: null,
@@ -234,13 +234,13 @@ describe("finishedTranslations", () => {
 describe("unopenedTranscript", () => {
   const transcript = (id: string, madeBy: string | null) => ({
     id,
-    name: "whisperx · small",
+    name: "whispercpp · small",
     language: "en",
     cueCount: 1,
     revision: 0,
     runId: madeBy,
     madeBy,
-    modelKey: "whisperx:small",
+    modelKey: "whispercpp:small",
     audioTrack: 0,
     translatedFrom: null,
     createdAt: new Date(0),

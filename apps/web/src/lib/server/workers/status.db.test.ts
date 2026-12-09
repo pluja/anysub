@@ -96,7 +96,7 @@ describe("forgetWorker", () => {
       kind: "model_cache",
       action: "download",
       workerId: gone.workerId,
-      adapterId: "whisperx",
+      adapterId: "whispercpp",
       modelId: "small",
     } as const;
     db.insert(jobs)

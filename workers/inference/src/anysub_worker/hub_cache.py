@@ -110,7 +110,7 @@ async def _run_download(
 
 async def delete_profile(profile: HubModel, model_root: Path) -> None:
     cache_directory = profile.cache_directory(model_root)
-    lock_directory = model_root / ".locks" / cache_directory.name
+    lock_directory = cache_directory.parent / ".locks" / cache_directory.name
     for directory in (cache_directory, lock_directory):
         await run_in_thread(shutil.rmtree, directory, ignore_errors=True)
 

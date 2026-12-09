@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" generics="T extends ModelChoice">
   import Icon from "#lib/components/Icon.svelte";
   import ProviderIcon from "#lib/components/provider-icons/ProviderIcon.svelte";
   import Badge from "#lib/components/ui/Badge.svelte";
@@ -12,22 +12,24 @@
   } from "#lib/shared/transcription-models.ts";
 
   type Props = {
-    models: ModelChoice[];
+    models: T[];
     hardware: DetectedWorkerHardware[];
     selectedKey: string;
     onpick: (key: string) => void;
     // Replaces the advice on which transcription model to start with.
     subtitle?: string;
+    // Names the engine of a local model, to group models by engine.
+    engine?: (model: T) => string;
   };
 
-  let { models, hardware, selectedKey, onpick, subtitle }: Props = $props();
+  let { models, hardware, selectedKey, onpick, subtitle, engine }: Props =
+    $props();
 
   let recommendedModel = $derived(models.find((model) => model.recommended));
-  // Headings only when both kinds are on offer.
-  const hasBothKinds = $derived(
-    models.some((model) => model.remote) &&
-      models.some((model) => !model.remote),
-  );
+  const groupOf = (model: T): string =>
+    model.remote ? "External providers" : (engine?.(model) ?? "Local models");
+  // Headings only when there is more than one group.
+  const grouped = $derived(new Set(models.map(groupOf)).size > 1);
   let selectedModel = $derived(
     models.find((model) => model.key === selectedKey),
   );
@@ -48,7 +50,7 @@
   }
 </script>
 
-{#snippet fitBadge(model: ModelChoice | undefined)}
+{#snippet fitBadge(model: T | undefined)}
   {#if !model?.remote}
     <span class="shrink-0">
       <Badge tone={FIT_TONES[model?.fit ?? "unknown"]}>
@@ -60,7 +62,7 @@
 {/snippet}
 
 <!-- An external model starts with its provider, so it never reads as local. -->
-{#snippet modelName(model: ModelChoice)}
+{#snippet modelName(model: T)}
   {#if model.remote}
     <span class="inline-flex shrink-0 items-center gap-1.5 text-text-muted">
       <ProviderIcon
@@ -80,9 +82,7 @@
   name="model"
   options={models}
   key={(model) => model.key}
-  group={hasBothKinds
-    ? (model) => (model.remote ? "External providers" : "Local models")
-    : undefined}
+  group={grouped ? groupOf : undefined}
   optionText={(model) => model.displayName}
   bind:value={() => selectedKey, onpick}
   title="Choose a model"

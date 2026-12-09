@@ -21,7 +21,7 @@ Nothing. Anysub can't read Whishper's database or import subtitle files yet, so 
 | Port 8082                                           | Port 5173, set with `ANYSUB_PORT`                                                           |
 | Data in `./whishper_data`                           | Data in Docker volumes, see [Backup and restore](BACKUP.md)                                 |
 | Open to anyone who can reach it                     | An owner account with a password                                                            |
-| faster-whisper                                      | WhisperX: faster-whisper plus word alignment                                                |
+| faster-whisper                                      | whisper.cpp plus word alignment                                                             |
 | Models chosen with `WHISPER_MODELS`                 | Models downloaded under **Administration > Transcription**                                  |
 | Subtitle editor with CPS warnings                   | Studio with a waveform timeline, undo, autosave, and warnings for speed, length and overlap |
 | Download as TXT, JSON, VTT or SRT                   | Export as TXT, SRT, WebVTT, LRC, or Anysub JSON with word timings                           |
@@ -52,7 +52,7 @@ Anysub JSON is a new format, not the one Whishper exported.
 | `DB_USER`, `DB_PASS`                             | Not needed. The database is a file in a volume.                                                                             |
 | `LT_LOAD_ONLY` and other LibreTranslate settings | Not needed. Set up translation under **Administration > Translation**.                                                      |
 | `CPU_THREADS`                                    | Not needed: the worker uses every core it may. To leave some free, see [Worker defaults](CONFIGURATION.md#worker-defaults). |
-| `docker-compose.gpu.yml`                         | `compose.cuda.yaml`, see [NVIDIA GPUs](GPU.md).                                                                             |
+| `docker-compose.gpu.yml`                         | `compose.cuda.yaml`, see [GPUs](GPU.md#nvidia).                                                                             |
 | `WHISHPER_VERSION`                               | The image tags in `compose.yaml`, see [Upgrading](UPGRADING.md).                                                            |
 
 ## Questions

@@ -113,13 +113,14 @@ class WorkerMemory(StrictModel):
         return self
 
 
+type WorkerDevice = Literal["cpu", "cuda", "vulkan"]
+type GpuBackend = Literal["cuda", "vulkan"]
+
+
 class WorkerGpu(StrictModel):
     name: str = Field(min_length=1)
-    backend: Literal["cuda", "rocm"]
+    backend: GpuBackend
     total_memory_bytes: PositiveWireInt = Field(alias="totalMemoryBytes")
-
-
-type WorkerDevice = Literal["cpu", "cuda"]
 
 
 class WorkerHardware(StrictModel):

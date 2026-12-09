@@ -223,6 +223,13 @@
       ],
       "type": "string"
     },
+    "GpuBackend": {
+      "enum": [
+        "cuda",
+        "vulkan"
+      ],
+      "type": "string"
+    },
     "JobCompletion": {
       "anyOf": [
         {
@@ -1399,7 +1406,8 @@
     "WorkerDevice": {
       "enum": [
         "cpu",
-        "cuda"
+        "cuda",
+        "vulkan"
       ],
       "type": "string"
     },
@@ -1411,11 +1419,7 @@
           "type": "string"
         },
         "backend": {
-          "enum": [
-            "cuda",
-            "rocm"
-          ],
-          "type": "string"
+          "$ref": "#/$defs/GpuBackend"
         },
         "totalMemoryBytes": {
           "exclusiveMinimum": 0,

@@ -7,7 +7,8 @@ import logging
 from pathlib import Path
 
 from .config import WorkerSettings
-from .hardware import cuda_problem
+from .devices import DeviceUnavailable, selected_device
+from .legacy_models import remove_legacy_models
 from .protocol_schema import write_protocol_schema
 from .registry import AdapterRegistry
 from .runner import run_forever
@@ -19,10 +20,12 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     settings = WorkerSettings()
-    problem = cuda_problem(settings.runtime)
-    if problem:
+    try:
+        selected_device(settings.runtime.device)
+    except DeviceUnavailable as problem:
         logging.getLogger(__name__).error(problem)
-        raise SystemExit(1)
+        raise SystemExit(1) from problem
+    remove_legacy_models(settings.runtime.model_root)
     registry = AdapterRegistry.discover()
     asyncio.run(run_forever(settings, registry))
 

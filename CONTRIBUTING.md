@@ -18,6 +18,7 @@ packages/contracts/       JSON Schema and the TypeScript generated from it
 docs/                     User and contributor documentation
 compose.yaml              Production stack, pulls the published images
 compose.cuda.yaml         NVIDIA overlay
+compose.vulkan.yaml       Vulkan GPU overlay
 compose.remote.yaml       Remote-only worker overlay
 compose.build.yaml        Builds the production images from the checkout
 compose.dev.yaml          Development overlay
@@ -33,7 +34,7 @@ Client folders in `apps/web/src/lib/`: `shared` (code used by server and client)
 
 Pages under `/admin` are for the administrator only. Each page load and each form action calls `requireAdminOrLogin`, because SvelteKit runs form actions without the layout load.
 
-Worker modules in `anysub_worker`: `models` (the Pydantic protocol), `config`, `cli`, `adapter`, `registry`, `hardware`, `threads`, `protocol_schema`, `errors`, `retry`, `timing`, `progress`, `execution`, `runner`, `client`, `uploads`, `model_cache`, `options` for the option types adapters share, `workspace`, `media/` for FFmpeg-based preparation, `transcripts/` for turning timed segments into subtitles, `remote/` for transcription with external providers, and `adapters/whisperx/` for the built-in adapter.
+Worker modules in `anysub_worker`: `models` (the Pydantic protocol), `config`, `cli`, `adapter`, `registry`, `hardware`, `threads`, `protocol_schema`, `errors`, `retry`, `timing`, `progress`, `execution`, `runner`, `client`, `uploads`, `model_cache`, `options` for the option types adapters share, `workspace`, `media/` for FFmpeg-based preparation, `transcripts/` for turning timed segments into subtitles, `remote/` for transcription with external providers, `adapters/native/` for what the native engines share (running their programs, model files, audio and the Qwen3 aligner), `adapters/whispercpp/` and `adapters/parakeet/` for the built-in speech adapters, and `adapters/madlad/` for the translation adapter.
 
 ## Naming and structure
 
@@ -58,10 +59,10 @@ Everything runs in containers, so none of these need to be on your host. Each ve
 
 | Tool   | Version | Declared in                                                          |
 | ------ | ------- | -------------------------------------------------------------------- |
-| Node   | 24.22.3 | `.node-version`, `FROM` in `apps/web/Dockerfile`                     |
+| Node   | 24.23.0 | `.node-version`, `FROM` in `apps/web/Dockerfile`                     |
 | pnpm   | 11.15.0 | `packageManager` in `package.json`                                   |
 | Python | 3.12.16 | `workers/inference/.python-version`, `FROM` in the worker Dockerfile |
-| uv     | 0.13.9  | `FROM ghcr.io/astral-sh/uv` in the worker Dockerfile, `ci.yml`       |
+| uv     | 0.13.13 | `FROM ghcr.io/astral-sh/uv` in the worker Dockerfile, `ci.yml`       |
 
 Image tags stay literal in the Dockerfiles and Compose files so Dependabot can update them. A test fails when they drift from the version files. Dependabot bumps only the image tag, so finish an image bump PR by updating the paired file the failing version test names.
 

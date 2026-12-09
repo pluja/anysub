@@ -25,7 +25,7 @@ Both Anysub's web server and its worker connect to the base URL, so use an addre
 
 Subtitles need to know when each line is spoken, so a model must return timestamps. Whisper models do: OpenAI's `whisper-1` and Groq's `whisper-large-v3` and `whisper-large-v3-turbo`, for example. OpenAI's `gpt-4o-transcribe` and `gpt-4o-mini-transcribe`, and Mistral's Voxtral models, which providers such as Tinfoil serve without timestamps, return text only, so Anysub doesn't offer them.
 
-Word alignment and batch size don't apply to provider models: the provider times the words itself.
+Word alignment doesn't apply to provider models: the provider times the words itself.
 
 ## Long recordings
 

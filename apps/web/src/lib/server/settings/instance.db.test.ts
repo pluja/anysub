@@ -19,11 +19,10 @@ function form(values: Record<string, string>): FormData {
 }
 
 const TRANSCRIPTION_FORM = {
-  model: "whisperx:small",
+  model: "whispercpp:small",
   language: "es",
   alignment: "on",
   maxLineLength: "37",
-  precision: "memory",
 };
 
 describe("instance settings", () => {
@@ -32,12 +31,12 @@ describe("instance settings", () => {
   });
 
   it("keep the settings each change leaves alone", () => {
-    updateInstanceSettings({ precision: "precise" });
+    updateInstanceSettings({ maxLineLength: 30 });
     updateInstanceSettings({ maxUploadBytes: 5 * GIB, language: "de" });
 
     expect(readInstanceSettings()).toEqual({
       ...DEFAULT_INSTANCE_SETTINGS,
-      precision: "precise",
+      maxLineLength: 30,
       maxUploadBytes: 5 * GIB,
       language: "de",
     });
@@ -48,11 +47,10 @@ describe("parseTranscriptionDefaults", () => {
   it("reads every field", () => {
     expect(parseTranscriptionDefaults(form(TRANSCRIPTION_FORM))).toEqual({
       value: {
-        model: "whisperx:small",
+        model: "whispercpp:small",
         language: "es",
         alignment: true,
         maxLineLength: 37,
-        precision: "memory",
       },
     });
   });
@@ -77,7 +75,6 @@ describe("parseTranscriptionDefaults", () => {
     ["language", "Spanish"],
     ["maxLineLength", "200"],
     ["maxLineLength", "4.5"],
-    ["precision", "float16"],
   ])("names the invalid %s field", (field, value) => {
     const parsed = parseTranscriptionDefaults(
       form({ ...TRANSCRIPTION_FORM, [field]: value }),

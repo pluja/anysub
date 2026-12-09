@@ -90,11 +90,7 @@ export const load: PageServerLoad = async ({
     track,
     tracks,
     cues,
-    transcriptionModels: transcriptionModelChoices(
-      db,
-      workerManifests,
-      transcriptionDefaults.precision,
-    ),
+    transcriptionModels: transcriptionModelChoices(db, workerManifests),
     detectedHardware: detectedWorkerHardware(workerManifests),
     transcriptionDefaults,
     translations: translationTasks(db, project.id),

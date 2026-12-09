@@ -139,7 +139,7 @@ describe("matchingTranscript", () => {
 
   it("ignores another model, language, audio track or a translation", () => {
     expect(
-      matchingTranscript(tracks, { ...wanted, modelKey: "whisperx:small" }),
+      matchingTranscript(tracks, { ...wanted, modelKey: "whispercpp:small" }),
     ).toBeNull();
     expect(
       matchingTranscript(tracks, { ...wanted, language: "fr" }),

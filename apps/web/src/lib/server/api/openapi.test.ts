@@ -65,7 +65,7 @@ describe("API description", () => {
     const { operations } = apiReference(
       "1",
       "https://anysub.example",
-      "whisperx:large-v3-turbo",
+      "whispercpp:large-v3-turbo",
     );
     const curl = (id: string) =>
       operations.find((operation) => operation.id === id)?.curl;
@@ -74,7 +74,7 @@ describe("API description", () => {
       [
         'curl -H "Authorization: Bearer $ANYSUB_TOKEN"',
         '-H "Content-Type: application/json"',
-        `-d '{"model": "whisperx:large-v3-turbo"}'`,
+        `-d '{"model": "whispercpp:large-v3-turbo"}'`,
         "https://anysub.example/api/v1/projects/$PROJECT_ID/transcriptions",
       ].join(" \\\n  "),
     );

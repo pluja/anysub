@@ -23,13 +23,9 @@ describe("providers", () => {
     seedRemoteModel();
     const old = remoteWorker(false);
 
-    expect(transcriptionModelChoices(db, [old], "auto")).toEqual([]);
+    expect(transcriptionModelChoices(db, [old])).toEqual([]);
 
-    const models = transcriptionModelChoices(
-      db,
-      [old, remoteWorker(true)],
-      "auto",
-    );
+    const models = transcriptionModelChoices(db, [old, remoteWorker(true)]);
     expect(models).toHaveLength(1);
     expect(models[0]).toMatchObject({
       adapterId: REMOTE_ADAPTER_ID,
@@ -105,8 +101,6 @@ describe("providers", () => {
     deleteProvider(providerId);
 
     expect(adminProviders(db)).toEqual([]);
-    expect(transcriptionModelChoices(db, [remoteWorker(true)], "auto")).toEqual(
-      [],
-    );
+    expect(transcriptionModelChoices(db, [remoteWorker(true)])).toEqual([]);
   });
 });

@@ -23,30 +23,6 @@ class BooleanOption:
 
 
 @dataclass(frozen=True)
-class ChoiceOption:
-    name: str
-    choices: tuple[str, ...]
-    default: str
-    description: str
-
-    def schema(self) -> dict[str, Any]:
-        return {
-            "type": "string",
-            "enum": list(self.choices),
-            "default": self.default,
-            "description": self.description,
-        }
-
-    def parse(self, options: dict[str, Any]) -> str:
-        value = options.get(self.name, self.default)
-        if value not in self.choices:
-            raise AdapterExecutionError(
-                f"{self.name} must be one of {', '.join(self.choices)}.", retryable=False
-            )
-        return value
-
-
-@dataclass(frozen=True)
 class IntegerOption:
     name: str
     minimum: int
@@ -99,6 +75,9 @@ class TextOption:
         return value.strip() or None
 
 
+ALIGNMENT = BooleanOption(
+    name="alignment", default=True, description="Time each word with the forced aligner."
+)
 MAX_LINE_LENGTH = IntegerOption(
     name="maxLineLength",
     minimum=20,

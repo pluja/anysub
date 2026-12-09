@@ -62,8 +62,8 @@ describe("API transcriptions", () => {
       return job.payload.options;
     };
 
-    expect(await optionsFor("  Anysub, WhisperX ")).toMatchObject({
-      prompt: "Anysub, WhisperX",
+    expect(await optionsFor("  Anysub, whisper.cpp ")).toMatchObject({
+      prompt: "Anysub, whisper.cpp",
     });
     expect(await optionsFor("   ")).not.toHaveProperty("prompt");
   });
@@ -116,7 +116,7 @@ describe("API transcriptions", () => {
 
     await expect(
       startTranscription(project.userId, project.projectId, {
-        model: "whisperx:large-v3",
+        model: "whispercpp:large-v3",
       }),
     ).rejects.toThrow("No connected worker offers that model");
   });

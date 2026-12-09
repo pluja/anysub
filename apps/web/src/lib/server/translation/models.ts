@@ -10,7 +10,6 @@ import { transcriptionProviders } from "#lib/server/db/schema.ts";
 import { readInstanceSettings } from "#lib/server/settings/instance.ts";
 import { describeModel, FIT_RANK } from "#lib/server/transcription/models.ts";
 import { hostOf } from "#lib/server/transcription/providers.ts";
-import type { Precision } from "#lib/shared/instance-settings.ts";
 import { detectProviderBrand } from "#lib/shared/provider-brands.ts";
 import { PROVIDER_TRANSLATION } from "#lib/shared/translation.ts";
 import {
@@ -39,11 +38,7 @@ export function translationModels(
   const workers = manifests.filter(supportsTranslation);
   if (workers.length === 0) return [];
   const provider = providerTranslationModel(executor);
-  const { precision } = readInstanceSettings(executor);
-  return [
-    ...(provider ? [provider] : []),
-    ...localTranslationModels(workers, precision),
-  ];
+  return [...(provider ? [provider] : []), ...localTranslationModels(workers)];
 }
 
 export function toChoice(model: ModelChoice): ModelChoice {
@@ -103,7 +98,6 @@ function providerTranslationModel(executor: Executor): TranslationModel | null {
 // Several workers can hold the same model: the one it fits best describes it.
 function localTranslationModels(
   manifests: WorkerManifest[],
-  precision: Precision,
 ): TranslationModel[] {
   const models = new Map<string, TranslationModel>();
   for (const manifest of manifests) {
@@ -115,12 +109,7 @@ function localTranslationModels(
         ) {
           continue;
         }
-        const described = describeModel(
-          adapter,
-          model,
-          manifest.hardware,
-          precision,
-        );
+        const described = describeModel(adapter, model, manifest.hardware);
         const current = models.get(described.key);
         if (current && FIT_RANK[current.fit] >= FIT_RANK[described.fit]) {
           continue;

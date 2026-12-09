@@ -1,19 +1,24 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, PositiveInt, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from .models import WorkerDevice, WorkerName
+from .models import WorkerName
 
 # Matches the web application, which refuses shorter tokens for the same job API.
 MINIMUM_WORKER_TOKEN_LENGTH = 24
 ENVIRONMENT = SettingsConfigDict(env_prefix="ANYSUB_", extra="ignore")
 
+# auto runs models on the first GPU the worker finds, or on the processor. A
+# named GPU backend makes the worker refuse to start without that GPU.
+type DevicePreference = Literal["auto", "cpu", "cuda", "vulkan"]
+
 
 class AdapterRuntimeSettings(BaseSettings):
     model_config = ENVIRONMENT
 
-    device: WorkerDevice = "cpu"
+    device: DevicePreference = "auto"
     data_root: Path = Path("/data")
     model_root: Path = Path("/models")
     # None uses every core the container may run on.

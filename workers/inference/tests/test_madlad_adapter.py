@@ -5,12 +5,13 @@ from typing import Any
 
 import pytest
 
+from anysub_worker import devices
 from anysub_worker.adapter import ProgressReporter, TextTranslationRequest
 from anysub_worker.adapters.madlad import adapter as adapter_module
 from anysub_worker.adapters.madlad.adapter import MadladAdapter
 from anysub_worker.adapters.madlad.profile import MADLAD_3B, TranslationModelProfile
 from anysub_worker.config import WorkerSettings
-from anysub_worker.models import AdapterCapability
+from anysub_worker.models import AdapterCapability, GpuBackend, WorkerGpu
 from anysub_worker.translation.errors import TranslationError
 
 
@@ -151,3 +152,28 @@ async def test_downloading_runs_the_download_module(
         "anysub_worker.adapters.madlad.download",
         str(settings.runtime.model_root / "madlad"),
     )
+
+
+@pytest.mark.parametrize(
+    ("backend", "device", "compute_type"),
+    [("cuda", "cuda", "int8_float16"), ("vulkan", "cpu", "int8")],
+)
+def test_the_model_runs_on_nvidia_gpus_and_otherwise_on_the_processor(
+    settings: WorkerSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    backend: GpuBackend,
+    device: str,
+    compute_type: str,
+) -> None:
+    gpu = WorkerGpu(name="Test GPU", backend=backend, totalMemoryBytes=2**34)
+    monkeypatch.setattr(devices, "detected_gpus", lambda: (gpu,))
+    created: dict[str, Any] = {}
+    libraries = {
+        "ctranslate2": SimpleNamespace(Translator=lambda path, **options: created.update(options)),
+        "tokenizers": SimpleNamespace(Tokenizer=SimpleNamespace(from_file=lambda path: None)),
+    }
+    monkeypatch.setattr(adapter_module, "import_module", libraries.__getitem__)
+
+    MadladAdapter(settings.runtime)._load(MADLAD_3B)
+
+    assert (created["device"], created["compute_type"]) == (device, compute_type)

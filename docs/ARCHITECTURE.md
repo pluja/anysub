@@ -49,12 +49,13 @@ The default stack does not include a database server, Redis, a search service, a
 
 - Python managed with `uv`.
 - A versioned, capability-based adapter SDK using standard Python package entry points.
-- Faster-Whisper and CTranslate2 for ASR, through WhisperX.
-- WhisperX for accurate forced alignment.
+- whisper.cpp for ASR, with Silero voice detection, and Parakeet through audio.cpp for fast ASR in 25 European languages.
+- audio.cpp running the Qwen3 forced aligner for word timing.
+- CTranslate2 for MADLAD-400 translation.
 - Planned: Pyannote for optional speaker diarization. It is not a dependency yet.
 - FFmpeg and FFprobe for media preparation and inspection.
 - Planned: yt-dlp for URL imports. It is not a dependency yet.
-- CPU and NVIDIA CUDA worker images.
+- A worker image for the CPU and Vulkan GPUs, and one for NVIDIA CUDA.
 
 ### Repository
 
@@ -103,15 +104,15 @@ Administrators add OpenAI-compatible speech APIs and choose which of their model
 
 The worker runs these jobs itself, without an adapter: it encodes the audio as small mono MP3 files, splits recordings longer than 10 minutes at pauses, sends up to three parts at once, and asks for word and segment timestamps. It then places every part on the media timeline and splits the result into subtitles by line length. Models that return text without timestamps cannot make subtitles, so the application refuses them.
 
-A worker image built without the local models, the `-remote` tag, runs media preparation and these jobs only. WhisperX skips itself when its library is missing, so that worker never offers local models.
+A worker image built without the local models, the `-remote` tag, runs media preparation and these jobs only. The built-in adapters skip themselves when their programs and libraries are missing, so that worker never offers local models.
 
 ## Model adapter boundary
 
-The worker core does not import Faster-Whisper, WhisperX, or another model library directly. It discovers adapter packages through the `anysub.adapters` Python entry-point group. Each adapter publishes a manifest with its protocol version, adapter version, models, languages, capabilities, and a JSON Schema for model-specific options.
+The worker core does not import a model library or run a model program directly. It discovers adapter packages through the `anysub.adapters` Python entry-point group. Each adapter publishes a manifest with its protocol version, adapter version, models, languages, capabilities, and a JSON Schema for model-specific options.
 
 The capabilities are `transcribe`, `align` and `translate`. Diarization will add its own once it is built. A model may implement only the capabilities it supports. The scheduler matches jobs against worker manifests instead of assuming a particular library or model family.
 
-Adapters receive typed requests and return normalized, versioned Anysub artifacts. Subtitle storage and the editor therefore do not depend on Faster-Whisper, WhisperX, Voxtral, Qwen, or any other upstream result shape.
+Adapters receive typed requests and return normalized, versioned Anysub artifacts. Subtitle storage and the editor therefore do not depend on whisper.cpp, Voxtral, Qwen, or any other upstream result shape.
 
 Custom adapters are trusted worker code. Administrators install them by building a derived worker image, which isolates their Python and system dependencies from the host and makes the resulting installation reproducible. V1 does not download or execute arbitrary packages in a running worker. A language-neutral sidecar protocol may follow if non-Python adapters demonstrate a concrete need.
 
@@ -148,7 +149,7 @@ Proxy creation runs inside `media_prepare`. Planned as durable jobs: export, pur
 
 The scheduler leases jobs by priority, then oldest first. Planned: FIFO order within a workspace with fair rotation across workspaces, and worker affinity between related stages without making affinity a correctness requirement.
 
-The default worker runs one job at a time. Administrators can add workers on the same host. A worker resolves compute type, batch size, and thread use from its capabilities and the job's options. The administrator's precision travels with each transcription job, and the worker maps it to a compute type its device runs.
+The default worker runs one job at a time. Administrators can add workers on the same host. A worker picks its device when it starts: the first GPU it finds, or the CPU, unless `ANYSUB_DEVICE` names one. Thread use comes from its CPU cores, or `ANYSUB_CPU_THREADS`.
 
 ## Domain model
 
@@ -162,7 +163,7 @@ A project contains exactly one canonical source media item. Generated audio, pro
 
 ### Run and transcript
 
-A transcription run records the selected adapter, model, and requested options. Its job records attempts, progress, and errors, and the resulting track keeps the adapter version, device, compute type, batch size, and alignment outcome. Planned: the resolved worker and hardware, per-stage timing, and immutable raw output.
+A transcription run records the selected adapter, model, and requested options. Its job records attempts, progress, and errors, and the resulting track keeps the adapter version, device, and alignment outcome. Planned: the resolved worker and hardware, per-stage timing, and immutable raw output.
 
 Retranscription creates a new run. It does not replace prior output.
 
@@ -237,15 +238,15 @@ The UI exposes product choices rather than implementation libraries:
 - Independent speaker-diarization toggle, once diarization is built.
 - Language and advanced subtitle settings.
 
-Accurate timing is the default. Faster-Whisper performs ASR and WhisperX performs forced alignment. Fast timing skips alignment and keeps segment-level timing.
+Accurate timing is the default. whisper.cpp performs ASR and the Qwen3 aligner performs forced alignment. Fast timing skips alignment and keeps segment-level timing.
 
 Diarization is planned as an optional Pyannote stage. Administrators accept the model terms and provide a Hugging Face token for initial download. Anysub disables Pyannote telemetry. Users may provide automatic, exact, or bounded speaker counts.
 
-Each first-party implementation is an adapter package. The worker normalizes all upstream results into Anysub schemas. Stored projects do not depend on WhisperX, Faster-Whisper, Pyannote, or another adapter's result shapes.
+Each first-party implementation is an adapter package. The worker normalizes all upstream results into Anysub schemas. Stored projects do not depend on whisper.cpp, Pyannote, or another adapter's result shapes.
 
 ## Model management
 
-Models live in a persistent cache shared across worker upgrades and CPU/GPU image changes. Faster-Whisper and WhisperX use the same CTranslate2 ASR weights. Alignment and diarization require additional models.
+Models live in a persistent cache shared across worker upgrades and CPU/GPU image changes. Every Whisper model also needs the voice detection and alignment models, which download once and are shared. Diarization will require additional models.
 
 The model picker lists available models with their purpose, approximate size, download state, and hardware fit. A model that is not cached downloads on first use. The administrator's model manager downloads models ahead of time with progress and cancellation, retries a failed download, shows its error, and removes models. The worker runs each download in a child process, so a cancellation stops it at once and frees the unfinished files. Planned: alignment models in the manager, and documented offline cache seeding.
 
@@ -304,7 +305,7 @@ Authentication stays enabled in every deployment. Public sign-up is disabled. Th
 
 Better Auth manages identities, password credentials, secure cookies, and database sessions. Anysub owns workspaces, memberships, and authorization checks. Invitations are planned.
 
-The owner created at setup is the instance administrator, recorded as the `admin` role on the account. Only the administrator opens the pages under `/admin`, which hold the settings that used to be environment variables: the default model, language, alignment and line length, the precision, and the upload limit. They live in one `instance_settings` row.
+The owner created at setup is the instance administrator, recorded as the `admin` role on the account. Only the administrator opens the pages under `/admin`, which hold the settings that used to be environment variables: the default model, language, alignment and line length, and the upload limit. They live in one `instance_settings` row.
 
 V1 requires no SMTP. Password reset and invitations are not built. Planned: administrators copy invitation and password-reset links. SMTP, passkeys, OIDC, and SSO remain future additions.
 

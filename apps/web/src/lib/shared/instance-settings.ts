@@ -1,8 +1,5 @@
 import { DEFAULT_MAX_LINE_LENGTH } from "./limits";
 
-export const PRECISIONS = ["auto", "memory", "precise"] as const;
-export type Precision = (typeof PRECISIONS)[number];
-
 export const AUTOMATIC_MODEL = "auto";
 export const CUSTOM_UPLOAD_LIMIT = "custom";
 
@@ -22,7 +19,6 @@ export type TranscriptionDefaults = {
   language: string | null;
   alignment: boolean;
   maxLineLength: number;
-  precision: Precision;
 };
 
 // The provider's chat model that translates, next to any local model. The
@@ -42,32 +38,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   language: null,
   alignment: true,
   maxLineLength: DEFAULT_MAX_LINE_LENGTH,
-  precision: "auto",
   maxUploadBytes: DEFAULT_MAX_UPLOAD_BYTES,
   translationProviderId: null,
   translationModel: null,
 };
-
-// Mirrors the worker's table. CTranslate2 cannot run half-precision floats on
-// a processor, so lower memory there keeps the automatic int8 weights.
-export const PRECISION_COMPUTE_TYPES: Record<
-  Precision,
-  Record<"cpu" | "cuda", string>
-> = {
-  auto: { cpu: "int8", cuda: "float16" },
-  memory: { cpu: "int8", cuda: "int8_float16" },
-  precise: { cpu: "float32", cuda: "float32" },
-};
-
-// Scales the worker's memory estimates, which assume the automatic weights.
-// One factor covers both devices, and lower memory saves nothing on a
-// processor, so only full precision changes the estimate.
-export const PRECISION_MEMORY_FACTORS: Record<Precision, number> = {
-  auto: 1,
-  memory: 1,
-  precise: 2,
-};
-
-export function isPrecision(value: string): value is Precision {
-  return (PRECISIONS as readonly string[]).includes(value);
-}

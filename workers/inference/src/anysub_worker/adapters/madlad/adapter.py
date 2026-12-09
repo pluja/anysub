@@ -15,6 +15,7 @@ from anysub_worker.adapter import (
     TextTranslationRequest,
 )
 from anysub_worker.config import AdapterRuntimeSettings
+from anysub_worker.devices import selected_device
 from anysub_worker.hardware import usable_cpu_count
 from anysub_worker.hub_cache import delete_profile, download_profile
 from anysub_worker.models import AdapterCapability, AdapterManifest, AdapterModel
@@ -103,7 +104,8 @@ class MadladAdapter:
         ctranslate2 = import_module("ctranslate2")
         tokenizers = import_module("tokenizers")
         snapshot = profile.snapshot(self._model_root)
-        device = self._runtime.device
+        # CTranslate2 runs on NVIDIA GPUs only.
+        device = "cuda" if selected_device(self._runtime.device) == "cuda" else "cpu"
         translator = ctranslate2.Translator(
             str(snapshot),
             device=device,

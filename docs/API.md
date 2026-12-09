@@ -29,7 +29,7 @@ project=$(curl -s -H "$AUTH" -H "Content-Type: video/mp4" \
 
 # 2. Pick a model from GET /models and start a transcription.
 run=$(curl -s -H "$AUTH" -H "Content-Type: application/json" \
-  -d '{"model": "whisperx:large-v3-turbo"}' \
+  -d '{"model": "whispercpp:large-v3-turbo"}' \
   "$API/projects/$project/transcriptions" | jq -r .id)
 
 # 3. Poll until the status is completed, failed or cancelled.
@@ -40,7 +40,7 @@ track=$(curl -s -H "$AUTH" "$API/projects/$project/transcriptions/$run" | jq -r 
 curl -s -H "$AUTH" -o talk.srt "$API/projects/$project/tracks/$track/export/srt"
 ```
 
-Options you leave out, such as the language or line length, take the defaults set under **Administration > Transcription**. A model refuses options it doesn't take: external models, for example, have no word alignment.
+Options you leave out, such as the language or line length, take the defaults set under **Administration > Transcription**. A model refuses options it doesn't take: external models, for example, have no word alignment. A model with a `languages` list in `GET /models` also refuses a `language` outside it.
 
 ## Large files
 

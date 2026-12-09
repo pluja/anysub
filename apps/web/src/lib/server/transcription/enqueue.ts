@@ -5,7 +5,6 @@ import { withTransaction } from "#lib/server/db/transaction.ts";
 import { badRequest, conflict, notFound } from "#lib/server/http/errors.ts";
 import { prepareTranscriptAudio } from "#lib/server/media/audio-track.ts";
 import { projectForUser } from "#lib/server/projects/access.ts";
-import { readInstanceSettings } from "#lib/server/settings/instance.ts";
 import { resolveDataPath } from "#lib/server/storage/paths.ts";
 import { hasActiveTranscriptionRun } from "#lib/server/transcription/active-run.ts";
 import { transcriptionModelChoices } from "#lib/server/transcription/models.ts";
@@ -13,24 +12,21 @@ import { activeWorkerManifests } from "#lib/server/workers/presence.ts";
 import {
   MAX_LINE_LENGTH,
   MIN_LINE_LENGTH,
-  type Precision,
 } from "#lib/shared/instance-settings.ts";
 import { DETECT_LANGUAGE, LANGUAGE_TAG } from "#lib/shared/languages.ts";
 import {
   DEFAULT_MAX_LINE_LENGTH,
-  MAX_BATCH_SIZE,
   MAX_PROMPT_LENGTH,
 } from "#lib/shared/limits.ts";
 import {
   acceptsOption,
+  languageProblem,
   parseModelKey,
 } from "#lib/shared/transcription-models.ts";
 
 type TranscriptionOptions = {
   alignment?: boolean;
   maxLineLength?: number;
-  batchSize?: number;
-  precision?: Precision;
   prompt?: string;
 };
 
@@ -48,7 +44,6 @@ export function parseTranscriptionRequest(
 ): TranscriptionRequest {
   const model = parseModelKey(String(values.get("model") ?? ""));
   const language = String(values.get("language") ?? DETECT_LANGUAGE).trim();
-  const batchSizeValue = String(values.get("batchSize") ?? "").trim();
   const maxLineLength = Number(
     String(values.get("maxLineLength") ?? DEFAULT_MAX_LINE_LENGTH).trim(),
   );
@@ -61,15 +56,6 @@ export function parseTranscriptionRequest(
   }
   if (language !== DETECT_LANGUAGE && !LANGUAGE_TAG.test(language)) {
     throw badRequest("Choose a valid transcription language.");
-  }
-  const batchSize = batchSizeValue ? Number(batchSizeValue) : undefined;
-  if (
-    batchSize !== undefined &&
-    (!Number.isInteger(batchSize) ||
-      batchSize < 1 ||
-      batchSize > MAX_BATCH_SIZE)
-  ) {
-    throw badRequest(`Batch size must be between 1 and ${MAX_BATCH_SIZE}.`);
   }
   if (
     !Number.isInteger(maxLineLength) ||
@@ -99,7 +85,6 @@ export function parseTranscriptionRequest(
     options: {
       alignment: values.get("alignment") === "on",
       maxLineLength,
-      ...(batchSize === undefined ? {} : { batchSize }),
       ...(prompt ? { prompt } : {}),
     },
   };
@@ -122,12 +107,7 @@ export async function enqueueTranscription(
       throw conflict("This project is already being transcribed.");
     }
 
-    const { precision } = readInstanceSettings(tx);
-    const model = transcriptionModelChoices(
-      tx,
-      activeWorkerManifests(tx),
-      precision,
-    ).find(
+    const model = transcriptionModelChoices(tx, activeWorkerManifests(tx)).find(
       (candidate) =>
         candidate.adapterId === request.adapterId &&
         candidate.modelId === request.modelId,
@@ -135,14 +115,13 @@ export async function enqueueTranscription(
     if (!model) {
       throw conflict("That model is not available on a connected worker.");
     }
-    // Precision is the administrator's choice, so it applies to every run of
-    // an adapter that offers it. A remote model takes only the options its
-    // schema lists, without alignment or batch size.
-    const options: TranscriptionOptions = model.remote
-      ? remoteOptions(model.optionsSchema, request.options)
-      : acceptsOption(model.optionsSchema, "precision")
-        ? { ...request.options, precision }
-        : request.options;
+    const problem = languageProblem(model, request.language);
+    if (problem) {
+      throw badRequest(`${problem} Choose another language or model.`);
+    }
+    // A model gets only the options its schema lists, since not every model
+    // takes alignment or a prompt.
+    const options = supportedOptions(model.optionsSchema, request.options);
 
     const audioTrack = request.audioTrack ?? 0;
     prepareTranscriptAudio(tx, { ...project, sourceStorageKey }, audioTrack);
@@ -182,7 +161,7 @@ export async function enqueueTranscription(
   });
 }
 
-function remoteOptions(
+function supportedOptions(
   optionsSchema: Record<string, unknown>,
   options: TranscriptionOptions,
 ): TranscriptionOptions {

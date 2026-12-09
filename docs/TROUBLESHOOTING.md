@@ -15,7 +15,7 @@ Both services should be `running`, and `web` should be `healthy`.
 
 **`denied` or `unauthorized` when pulling from `ghcr.io`.** You have an old login saved. Run `docker logout ghcr.io` and try again.
 
-**`exec format error`.** The host is not x86-64. Anysub has no ARM images yet.
+**`exec format error`.** The image doesn't match the host's processor. The `-cuda` worker runs on x86-64 only; other images run on x86-64 and ARM64.
 
 **`podman compose` misbehaves.** Use Docker Compose with Podman, not `podman-compose`. See [Install](INSTALL.md#podman).
 
@@ -50,11 +50,11 @@ docker compose logs web
 
 **A model download fails.** The error shows next to the model under **Administration > Transcription**, or **Translation** for MADLAD-400. The worker needs internet access to Hugging Face. Fix that and choose **Try again**.
 
-**Transcription is slow.** It is on a CPU, especially with larger models. Use a smaller model or an [NVIDIA GPU](GPU.md).
+**Transcription is slow.** It is on a CPU, especially with larger models. Use a smaller model or a [GPU](GPU.md).
 
-**The worker runs out of memory, or keeps restarting.** Lower the batch size under **Advanced options**, use a smaller model, or set **Administration > Transcription > Precision** to **Lower memory**.
+**The worker runs out of memory, or keeps restarting.** Use a smaller model.
 
-**Word timings are missing for a language.** Not every language has an alignment model. The subtitles are kept, just without word timings.
+**Word timings are missing for a language.** Word alignment covers English, Chinese, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian and Spanish. Other languages keep their subtitles, just without word timings.
 
 ## Editing
 

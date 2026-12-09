@@ -45,7 +45,6 @@ services:
       ANYSUB_MODEL_ROOT: /models
       HF_HUB_DISABLE_TELEMETRY: "1"
       DO_NOT_TRACK: "1"
-      PYANNOTE_METRICS_ENABLED: "0"
     depends_on:
       web:
         condition: service_healthy

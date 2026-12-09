@@ -31,7 +31,7 @@ The filters narrow the list by transcript language, status, or the date the proj
 2. Choose the spoken language, or leave it on **Detect automatically**. You can search the list without accents: `espanol` finds Spanish.
 3. Start the transcription.
 
-**Advanced options** has word alignment, a [prompt](#prompt), the maximum line length (42 characters by default) and the batch size. Word alignment gives word-level timestamps, for editing and karaoke. Transcription is faster without it. Lower the batch size if the worker runs out of memory.
+**Advanced options** has word alignment, a [prompt](#prompt) and the maximum line length (42 characters by default). Word alignment gives word-level timestamps, for editing and karaoke. Transcription is faster without it.
 
 The form starts from the owner's [transcription defaults](ADMINISTRATION.md#transcription-defaults).
 
@@ -47,12 +47,15 @@ A model downloads the first time you use it, unless the owner downloaded it alre
 | Medium         | Hard audio                 | Slow, needs more memory       |
 | Large v3 Turbo | Near-Large quality, faster | Default on a GPU that fits it |
 | Large v3       | Best accuracy              | Best with a GPU               |
+| Parakeet v3    | European languages, fast   | Several times faster on a CPU |
+
+Whisper models know about 100 languages. Parakeet v3 knows 25 European ones: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. With Parakeet chosen, the language list shows only those. On **Detect automatically**, a recording in another language stops with a message to use a Whisper model. Parakeet can't take a [prompt](#prompt). On unusual speech, such as old legal Spanish, it can lose its way: where it writes far too little for the speech, Whisper transcribes that passage again, but a fluent slip into English can still get through. Whisper is the safer choice for such recordings.
 
 The picker marks each model as **Recommended**, **Runs well**, **May be slow**, **Not recommended** or **Not checked**, based on your worker's hardware. A green download icon means the model is already downloaded.
 
 Speed depends on the model, your hardware and the length of the file. A two-hour film on a CPU takes a while.
 
-If the owner added a [speech provider](PROVIDERS.md), its models are in the same list, marked with the provider's name and their price per minute. Choosing one sends the project's audio to that provider, and the form says where it goes and roughly what it costs. These models time the words themselves, so the form hides word alignment and batch size for them.
+If the owner added a [speech provider](PROVIDERS.md), its models are in the same list, marked with the provider's name and their price per minute. Choosing one sends the project's audio to that provider, and the form says where it goes and roughly what it costs. These models time the words themselves, so the form hides word alignment for them.
 
 ### Line length
 
@@ -60,7 +63,7 @@ After transcription, long lines are split at natural breaks. The limit is 42 cha
 
 ### Prompt
 
-A prompt helps the model with words it may not know, such as names, brands and technical terms. Write a short sentence that uses them the way you want them spelled, in the spoken language: `Dr. Okonkwo talks about Anysub and WhisperX.` A sentence usually works better than a bare list of words. Keep it about the recording: a prompt that doesn't fit the audio can make the transcript worse.
+A prompt helps the model with words it may not know, such as names, brands and technical terms. Write a short sentence that uses them the way you want them spelled, in the spoken language: `Dr. Okonkwo talks about Anysub and whisper.cpp.` A sentence usually works better than a bare list of words. Keep it about the recording: a prompt that doesn't fit the audio can make the transcript worse.
 
 ### Audio tracks
 

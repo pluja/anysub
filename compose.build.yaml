@@ -22,9 +22,12 @@ services:
       dockerfile: workers/inference/Dockerfile
       target: runtime
       args:
-        # Selects the PyTorch wheels compiled into the image, which also sets
-        # the image's default ANYSUB_DEVICE.
+        # cpu builds whisper.cpp and audio.cpp for the processor and Vulkan
+        # GPUs, cuda for NVIDIA GPUs.
         ANYSUB_ACCELERATOR: ${ANYSUB_ACCELERATOR:-cpu}
+        # Only for the CUDA worker: the GPU architectures to build for, when
+        # set. See docs/GPU.md#older-nvidia-cards.
+        ANYSUB_CUDA_ARCHITECTURES:
         # false leaves out the local models, for a worker that only uses
         # external providers.
         ANYSUB_LOCAL_MODELS: ${ANYSUB_LOCAL_MODELS:-true}

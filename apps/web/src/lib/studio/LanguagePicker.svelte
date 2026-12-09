@@ -16,7 +16,13 @@
     flag: null,
     common: true,
   };
-  const OPTIONS = [DETECT_AUTOMATICALLY, ...LANGUAGES];
+  type Props = {
+    initial?: string;
+    label?: string;
+    value?: string;
+    // The languages to offer, or null for all of them.
+    languages?: string[] | null;
+  };
 
   // Without a binding, the value starts at `initial` once: a later change to
   // the default must not discard a choice.
@@ -24,7 +30,20 @@
     initial = DETECT_LANGUAGE,
     label = "Spoken language",
     value = $bindable(initial),
-  }: { initial?: string; label?: string; value?: string } = $props();
+    languages = null,
+  }: Props = $props();
+
+  // The current choice stays listed, so the field never turns blank when the
+  // offered languages shrink. The form says why it no longer fits.
+  const options = $derived([
+    DETECT_AUTOMATICALLY,
+    ...LANGUAGES.filter(
+      (language) =>
+        languages === null ||
+        languages.includes(language.code) ||
+        language.code === value,
+    ),
+  ]);
 
   function matchesSearchedLanguage(language: Language, query: string): boolean {
     return (
@@ -59,7 +78,7 @@
 <Picker
   {label}
   name="language"
-  options={OPTIONS}
+  {options}
   key={(language) => language.code}
   bind:value
   title="Choose the spoken language"

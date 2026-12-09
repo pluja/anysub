@@ -21,6 +21,10 @@ jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/ci.yml
+    # The image job in ci.yml asks for these even though it is skipped here.
+    permissions:
+      contents: read
+      packages: read
     with:
       skip-images: true
 
@@ -42,49 +46,62 @@ jobs:
             exit 1
           fi
 
-  # Each image gets only its exact version tag here. The promote job moves the
-  # shared tags once all four exist, so a failed build never leaves latest
-  # pointing at different releases for the web and worker images.
+  # Each architecture builds on its own runner and pushes by digest. The merge
+  # job then gives each image only its exact version tag, and the promote job
+  # moves the shared tags once all four exist, so a failed build never leaves
+  # latest pointing at different releases for the web and worker images.
   images:
-    name: Publish ${{ matrix.name }}
+    name: Build ${{ matrix.name }} (${{ matrix.arch }})
     needs: [checks, version]
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 180
     permissions:
       contents: read
       packages: write
     strategy:
       fail-fast: false
-      # Keep this matrix equal to the images job in ci.yml and to promote below.
+      # Keep this matrix equal to the images job in ci.yml.
       matrix:
         include:
           - name: web
             image: anysub
+            arch: amd64
             dockerfile: apps/web/Dockerfile
-            description: Anysub web application.
+          - name: web
+            image: anysub
+            arch: arm64
+            dockerfile: apps/web/Dockerfile
           - name: worker
             image: anysub-worker
+            arch: amd64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_ACCELERATOR=cpu
-            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
+          - name: worker
+            image: anysub-worker
+            arch: arm64
+            dockerfile: workers/inference/Dockerfile
+            build-args: ANYSUB_ACCELERATOR=cpu
           - name: worker-cuda
             image: anysub-worker
-            suffix: -cuda
+            arch: amd64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_ACCELERATOR=cuda
-            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
           - name: worker-remote
             image: anysub-worker
-            suffix: -remote
+            arch: amd64
             dockerfile: workers/inference/Dockerfile
             build-args: ANYSUB_LOCAL_MODELS=false
-            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
+          - name: worker-remote
+            image: anysub-worker
+            arch: arm64
+            dockerfile: workers/inference/Dockerfile
+            build-args: ANYSUB_LOCAL_MODELS=false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The CUDA libraries alone outgrow the free space on a hosted runner.
+      # The CUDA build stage alone outgrows the free space on a hosted runner.
       - name: Free disk space
         if: matrix.name != 'web'
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -97,41 +114,107 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Labels only: the merge job tags the joined index.
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        env:
-          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
-          flavor: |
-            latest=false
-            suffix=${{ matrix.suffix }}
-          tags: type=semver,pattern={{version}}
           labels: |
             org.opencontainers.image.title=${{ matrix.image }}
-            org.opencontainers.image.description=${{ matrix.description }}
-          annotations: |
-            org.opencontainers.image.title=${{ matrix.image }}
-            org.opencontainers.image.description=${{ matrix.description }}
 
-      # The provenance attestation turns the push into an image index, which
-      # is where the index annotations above, and GHCR's description, live.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # The cache keeps every build stage, so the next release and the CI
+      # image builds compile whisper.cpp and audio.cpp again only when they
+      # change.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
           target: runtime
           build-args: ${{ matrix.build-args }}
-          platforms: linux/amd64
+          platforms: linux/${{ matrix.arch }}
           provenance: mode=min
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/anysub-build-cache:${{ matrix.name }}-${{ matrix.arch }}
+          cache-to: type=registry,ref=ghcr.io/${{ github.repository_owner }}/anysub-build-cache:${{ matrix.name }}-${{ matrix.arch }},mode=max
+
+      - env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # The double dash keeps digests-worker--* from matching worker-cuda.
+          name: digests-${{ matrix.name }}--${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Joins the architectures of each image into one index under its exact
+  # version tag. The index annotations carry GHCR's description.
+  merge:
+    name: Publish ${{ matrix.name }}
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: web
+            image: anysub
+            description: Anysub web application.
+          - name: worker
+            image: anysub-worker
+            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
+          - name: worker-cuda
+            image: anysub-worker
+            suffix: -cuda
+            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
+          - name: worker-remote
+            image: anysub-worker
+            suffix: -remote
+            description: Anysub transcription worker. Tags ending in -cuda run on NVIDIA GPUs, tags ending in -remote use only speech providers.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.name }}--*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          SUFFIX: ${{ matrix.suffix }}
+          TITLE: ${{ matrix.image }}
+          DESCRIPTION: ${{ matrix.description }}
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          sources=()
+          for digest in *; do sources+=("$IMAGE@sha256:$digest"); done
+          docker buildx imagetools create \
+            --tag "$IMAGE:${GITHUB_REF_NAME#v}$SUFFIX" \
+            --annotation "index:org.opencontainers.image.title=$TITLE" \
+            --annotation "index:org.opencontainers.image.description=$DESCRIPTION" \
+            "${sources[@]}"
+          docker buildx imagetools inspect "$IMAGE:${GITHUB_REF_NAME#v}$SUFFIX"
 
   promote:
     name: Move the shared tags of ${{ matrix.name }}
-    needs: images
+    needs: merge
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -213,8 +296,8 @@ jobs:
 
   release:
     name: Draft the GitHub release
-    needs: [images, promote]
-    if: ${{ !cancelled() && needs.images.result == 'success' && (needs.promote.result == 'success' || needs.promote.result == 'skipped') }}
+    needs: [merge, promote]
+    if: ${{ !cancelled() && needs.merge.result == 'success' && (needs.promote.result == 'success' || needs.promote.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -242,6 +325,6 @@ jobs:
           fi
           prerelease=()
           if [[ "$version" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" compose.yaml compose.cuda.yaml compose.remote.yaml \
+          gh release create "$GITHUB_REF_NAME" compose.yaml compose.cuda.yaml compose.vulkan.yaml compose.remote.yaml \
             --draft --verify-tag --title "Anysub $version" \
             --notes-file notes.md "${prerelease[@]}"

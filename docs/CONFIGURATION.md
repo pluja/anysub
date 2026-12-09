@@ -43,19 +43,21 @@ Uploads come in 32 MiB chunks, so if this limit, or your reverse proxy's, is low
 
 ## Compose files
 
-| Variable              | Default        | Notes                                                                                                                                                                                                             |
-| --------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COMPOSE_FILE`        | `compose.yaml` | Read by Compose itself. `compose.yaml:compose.cuda.yaml` runs the [NVIDIA worker](GPU.md), `compose.yaml:compose.remote.yaml` the [remote-only worker](PROVIDERS.md#remote-only-worker). Separate files with `:`. |
-| `ANYSUB_ACCELERATOR`  | `cpu`          | Only for [source builds](INSTALL.md#build-from-source) with `compose.build.yaml`: `cuda` builds the NVIDIA worker.                                                                                                |
-| `ANYSUB_LOCAL_MODELS` | `true`         | Only for source builds: `false` builds the remote-only worker.                                                                                                                                                    |
+| Variable                    | Default                        | Notes                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COMPOSE_FILE`              | `compose.yaml`                 | Read by Compose itself. `compose.yaml:compose.cuda.yaml` runs the [NVIDIA worker](GPU.md#nvidia), `compose.yaml:compose.vulkan.yaml` gives the worker an [AMD, Intel or other GPU](GPU.md#amd-intel-and-other-gpus), `compose.yaml:compose.remote.yaml` the [remote-only worker](PROVIDERS.md#remote-only-worker). Separate files with `:`. |
+| `ANYSUB_ACCELERATOR`        | `cpu`                          | Only for [source builds](INSTALL.md#build-from-source) with `compose.build.yaml`: `cuda` builds the NVIDIA worker.                                                                                                                                                                                                                          |
+| `ANYSUB_LOCAL_MODELS`       | `true`                         | Only for source builds: `false` builds the remote-only worker.                                                                                                                                                                                                                                                                              |
+| `ANYSUB_CUDA_ARCHITECTURES` | `75-virtual;86-real;120a-real` | Only for source builds of the NVIDIA worker: the GPU generations to build for. See [Older NVIDIA cards](GPU.md#older-nvidia-cards).                                                                                                                                                                                                         |
 
 ## Worker
 
-| Variable             | Default                                                | Notes                                                         |
-| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
-| `ANYSUB_WORKER_NAME` | `local-worker`, or `local-cuda` with compose.cuda.yaml | Shown in the model picker when several workers are connected. |
+| Variable              | Default                                                                                      | Notes                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `ANYSUB_WORKER_NAME`  | `local-worker`, `local-cuda` with compose.cuda.yaml, or `local-gpu` with compose.vulkan.yaml | Shown in the model picker when several workers are connected.                                                   |
+| `ANYSUB_RENDER_GROUP` | None                                                                                         | Needed with compose.vulkan.yaml: the group ID of `/dev/dri/renderD128`, which the worker joins to open the GPU. |
 
-Precision is set under **Administration > Transcription**. `ANYSUB_COMPUTE_TYPE` from older versions is ignored.
+`ANYSUB_COMPUTE_TYPE` from older versions is ignored.
 
 Models are managed in the app. See [Choosing a model](USER-GUIDE.md#choosing-a-model).
 
@@ -63,16 +65,16 @@ Models are managed in the app. See [Choosing a model](USER-GUIDE.md#choosing-a-m
 
 You only need these for a custom setup.
 
-| Variable               | Value in Compose                        | Notes                                                                                   |
-| ---------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `ANYSUB_DEVICE`        | `cpu`, or `cuda` with compose.cuda.yaml | Worker device. With `cuda`, the worker refuses to start when it cannot use the GPU.     |
-| `ANYSUB_APP_URL`       | `http://web:3000`                       | How the worker reaches the application. The development overlay uses `http://web:5173`. |
-| `ANYSUB_DATA_ROOT`     | `/data`                                 | Worker side of the media mount. See [Data root](#data-root).                            |
-| `DATA_ROOT`            | `/data`                                 | Application side of the media mount. See [Data root](#data-root).                       |
-| `ANYSUB_MODEL_ROOT`    | `/models`                               | Model cache location in the worker.                                                     |
-| `ANYSUB_DATABASE_FILE` | `/database/anysub.db`                   | The SQLite database, in the `database` volume.                                          |
-| `BODY_SIZE_LIMIT`      | Same as `ANYSUB_BODY_SIZE_LIMIT`        | The name SvelteKit's Node adapter reads.                                                |
-| `ADDRESS_HEADER`       | Same as `ANYSUB_ADDRESS_HEADER`         | The name SvelteKit's Node adapter reads. It takes the last address in the header.       |
+| Variable               | Value in Compose                                                            | Notes                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ANYSUB_DEVICE`        | `auto`, `cuda` with compose.cuda.yaml, or `vulkan` with compose.vulkan.yaml | `auto` runs models on the first GPU the worker finds, or on the CPU. `cpu` keeps them on the CPU. With `cuda` or `vulkan`, the worker refuses to start without that GPU. |
+| `ANYSUB_APP_URL`       | `http://web:3000`                                                           | How the worker reaches the application. The development overlay uses `http://web:5173`.                                                                                  |
+| `ANYSUB_DATA_ROOT`     | `/data`                                                                     | Worker side of the media mount. See [Data root](#data-root).                                                                                                             |
+| `DATA_ROOT`            | `/data`                                                                     | Application side of the media mount. See [Data root](#data-root).                                                                                                        |
+| `ANYSUB_MODEL_ROOT`    | `/models`                                                                   | Model cache location in the worker.                                                                                                                                      |
+| `ANYSUB_DATABASE_FILE` | `/database/anysub.db`                                                       | The SQLite database, in the `database` volume.                                                                                                                           |
+| `BODY_SIZE_LIMIT`      | Same as `ANYSUB_BODY_SIZE_LIMIT`                                            | The name SvelteKit's Node adapter reads.                                                                                                                                 |
+| `ADDRESS_HEADER`       | Same as `ANYSUB_ADDRESS_HEADER`                                             | The name SvelteKit's Node adapter reads. It takes the last address in the header.                                                                                        |
 
 ### Worker defaults
 
@@ -97,7 +99,7 @@ Compose picks it up on its own, unless you pass `-f`. Then add `-f compose.overr
 
 ## NVIDIA GPUs
 
-[NVIDIA GPUs](GPU.md) has its own page.
+[GPUs](GPU.md) has its own page.
 
 ## Storage
 

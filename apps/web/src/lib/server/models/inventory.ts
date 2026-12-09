@@ -8,14 +8,12 @@ import { desc, eq } from "drizzle-orm";
 
 import type { Executor } from "#lib/server/db/index.ts";
 import { jobs } from "#lib/server/db/schema.ts";
-import { readInstanceSettings } from "#lib/server/settings/instance.ts";
 import {
   compareModels,
   describeHardware,
   describeModel,
 } from "#lib/server/transcription/models.ts";
 import { activeWorkerManifests } from "#lib/server/workers/presence.ts";
-import type { Precision } from "#lib/shared/instance-settings.ts";
 import type {
   InventoryModel,
   ModelTask,
@@ -35,9 +33,8 @@ export function workerModelInventories(
   executor: Executor,
 ): WorkerModelInventory[] {
   const latest = latestModelJobs(executor);
-  const { precision } = readInstanceSettings(executor);
   return activeWorkerManifests(executor)
-    .map((manifest) => inventoryFor(manifest, latest, precision))
+    .map((manifest) => inventoryFor(manifest, latest))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
 
@@ -61,7 +58,6 @@ function taskKey(workerId: string, adapterId: string, modelId: string): string {
 function inventoryFor(
   manifest: WorkerManifest,
   latest: Map<string, LatestModelJob>,
-  precision: Precision,
 ): WorkerModelInventory {
   const { hardware } = manifest;
   const models: InventoryModel[] = [];
@@ -73,7 +69,7 @@ function inventoryFor(
         taskKey(manifest.workerId, adapter.id, model.id),
       );
       models.push({
-        ...describeModel(adapter, model, hardware, precision),
+        ...describeModel(adapter, model, hardware),
         purpose,
         task: outcome?.task ?? null,
         failure: outcome?.failure ?? null,

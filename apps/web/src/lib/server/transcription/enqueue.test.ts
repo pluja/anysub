@@ -11,9 +11,9 @@ function form(values: Record<string, string>): FormData {
 describe("parseTranscriptionRequest", () => {
   it("splits the model key and applies the defaults", () => {
     expect(
-      parseTranscriptionRequest(form({ model: "whisperx:large-v3" })),
+      parseTranscriptionRequest(form({ model: "whispercpp:large-v3" })),
     ).toEqual({
-      adapterId: "whisperx",
+      adapterId: "whispercpp",
       modelId: "large-v3",
       language: null,
       audioTrack: null,
@@ -24,7 +24,7 @@ describe("parseTranscriptionRequest", () => {
   it("reads the chosen audio track", () => {
     expect(
       parseTranscriptionRequest(
-        form({ model: "whisperx:small", audioTrack: "1" }),
+        form({ model: "whispercpp:small", audioTrack: "1" }),
       ).audioTrack,
     ).toBe(1);
   });
@@ -32,29 +32,29 @@ describe("parseTranscriptionRequest", () => {
   it("keeps a trimmed prompt and leaves out a blank one", () => {
     expect(
       parseTranscriptionRequest(
-        form({ model: "whisperx:small", prompt: "  Anysub, WhisperX " }),
+        form({ model: "whispercpp:small", prompt: "  Anysub, whisper.cpp " }),
       ).options,
-    ).toMatchObject({ prompt: "Anysub, WhisperX" });
+    ).toMatchObject({ prompt: "Anysub, whisper.cpp" });
     expect(
-      parseTranscriptionRequest(form({ model: "whisperx:small", prompt: " " }))
-        .options,
+      parseTranscriptionRequest(
+        form({ model: "whispercpp:small", prompt: " " }),
+      ).options,
     ).not.toHaveProperty("prompt");
   });
 
-  it("keeps an explicit language, alignment and batch size", () => {
+  it("keeps an explicit language and alignment", () => {
     expect(
       parseTranscriptionRequest(
         form({
-          model: "whisperx:small",
+          model: "whispercpp:small",
           language: "pt-BR",
           alignment: "on",
-          batchSize: "16",
           maxLineLength: "60",
         }),
       ),
     ).toMatchObject({
       language: "pt-BR",
-      options: { alignment: true, maxLineLength: 60, batchSize: 16 },
+      options: { alignment: true, maxLineLength: 60 },
     });
   });
 
@@ -64,7 +64,6 @@ describe("parseTranscriptionRequest", () => {
       { model: "a:b", language: "Portuguese" },
       "Choose a valid transcription language.",
     ],
-    [{ model: "a:b", batchSize: "65" }, "Batch size must be between 1 and 64."],
     [{ model: "a:b", audioTrack: "-1" }, "Choose a valid audio track."],
     [{ model: "a:b", audioTrack: "1.5" }, "Choose a valid audio track."],
     [

@@ -2,7 +2,7 @@
 
 Anysub follows [Semantic Versioning](https://semver.org). The web and worker images always share one version. Each release lists what changed for the people who run and use Anysub.
 
-## [Unreleased]
+## [4.5.0-rc.1] - 2026-12-15
 
 This release replaces the speech engine. whisper.cpp now transcribes instead of WhisperX, and the Qwen3 forced aligner from audio.cpp times the words, so the worker can use AMD, Intel and NVIDIA graphics cards, runs on ARM64, and comes in much smaller images. It also adds Parakeet v3, a second speech model that is several times faster on a CPU, for 25 European languages.
 
@@ -35,6 +35,10 @@ Whisper on a CPU is slower than WhisperX was: a 7-minute Spanish clip with Large
 ### Fixed
 
 - The library and search results labeled transcripts with flag image names, such as "gb" for English. They now show language codes, such as EN.
+
+### Security
+
+- The web image runs Node.js 24.24.0, with the Node.js security releases up to December 2026.
 
 ## [4.4.0] - 2026-11-21
 
@@ -207,6 +211,7 @@ Anysub 4.0.0 is the first release of the Whishper rewrite. It replaces Whishper 
 - More than one account.
 - ARM64 images.
 
+[4.5.0-rc.1]: https://github.com/pluja/anysub/releases/tag/v4.5.0-rc.1
 [4.4.0]: https://github.com/pluja/anysub/releases/tag/v4.4.0
 [4.3.0]: https://github.com/pluja/anysub/releases/tag/v4.3.0
 [4.2.0]: https://github.com/pluja/anysub/releases/tag/v4.2.0

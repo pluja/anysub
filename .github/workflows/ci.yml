@@ -58,7 +58,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.13 # Matches the uv FROM tag in workers/inference/Dockerfile.
+          version: 0.13.15 # Matches the uv FROM tag in workers/inference/Dockerfile.
           enable-cache: true
           cache-dependency-glob: workers/inference/uv.lock
 
@@ -97,7 +97,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: 0.13.13 # Matches the uv FROM tag in workers/inference/Dockerfile.
+          version: 0.13.15 # Matches the uv FROM tag in workers/inference/Dockerfile.
 
       - name: pip-audit
         working-directory: workers/inference

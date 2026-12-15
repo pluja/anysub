@@ -29,14 +29,14 @@ whispercpp = "anysub_worker.adapters.whispercpp.adapter:InstalledWhisperCppAdapt
 # The libraries of the local models: MADLAD translation and the model
 # downloads. whisper.cpp and audio.cpp are programs in the image instead.
 local = [
-  "ctranslate2>=4.8.1,<5",
+  "ctranslate2>=4.9.3,<5",
   "huggingface-hub>=0.36.2,<1",
-  "tokenizers>=0.22.2,<1",
+  "tokenizers>=0.23.3,<1",
 ]
 # The CUDA libraries whisper.cpp, audio.cpp and CTranslate2 load on NVIDIA GPUs.
 cuda = [
-  "nvidia-cublas-cu12>=12.8.4.1,<13",
-  "nvidia-cuda-runtime-cu12>=12.8.90,<13",
+  "nvidia-cublas-cu12>=12.8.4.1,<12.9",
+  "nvidia-cuda-runtime-cu12>=12.8.90,<12.9",
 ]
 
 [dependency-groups]

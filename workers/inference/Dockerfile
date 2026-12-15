@@ -47,7 +47,7 @@ RUN git clone --depth 1 --recurse-submodules --shallow-submodules --branch "$AUD
 # The CUDA image runs on NVIDIA GPUs only. Keep the CUDA version equal to the
 # NVIDIA libraries in the cuda extra of pyproject.toml. NCCL only splits a model
 # across several GPUs, and the image does not ship it.
-FROM docker.io/nvidia/cuda:12.8.1-devel-ubuntu24.04 AS engines-build-cuda
+FROM docker.io/nvidia/cuda:12.8.2-devel-ubuntu24.04 AS engines-build-cuda
 
 # Every architecture adds to a build that already takes long. Turing PTX runs
 # on every card from the GTX 16 and RTX 20 series up, compiled by the driver on

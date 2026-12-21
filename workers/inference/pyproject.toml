@@ -30,7 +30,7 @@ whispercpp = "anysub_worker.adapters.whispercpp.adapter:InstalledWhisperCppAdapt
 # downloads. whisper.cpp and audio.cpp are programs in the image instead.
 local = [
   "ctranslate2>=4.9.3,<5",
-  "huggingface-hub>=0.36.2,<1",
+  "huggingface-hub>=0.36.2,<3",
   "tokenizers>=0.23.3,<1",
 ]
 # The CUDA libraries whisper.cpp, audio.cpp and CTranslate2 load on NVIDIA GPUs.

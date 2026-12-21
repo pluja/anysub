@@ -35,8 +35,8 @@ local = [
 ]
 # The CUDA libraries whisper.cpp, audio.cpp and CTranslate2 load on NVIDIA GPUs.
 cuda = [
-  "nvidia-cublas-cu12>=12.8.4.1,<12.9",
-  "nvidia-cuda-runtime-cu12>=12.8.90,<12.9",
+  "nvidia-cublas-cu12>=12.8.4.1,<12.10",
+  "nvidia-cuda-runtime-cu12>=12.8.90,<12.10",
 ]
 
 [dependency-groups]

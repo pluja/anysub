@@ -62,6 +62,7 @@
     "chevron-up": chevronUp,
     replace,
     languages,
+    microphone,
     target,
     upload,
     database,
@@ -313,6 +314,10 @@
 {#snippet alert()}
   <circle cx="12" cy="12" r="8.5" />
   <path d="M12 8v4.5M12 16h.01" />
+{/snippet}
+{#snippet microphone()}
+  <rect x="9" y="3.5" width="6" height="11" rx="3" />
+  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
 {/snippet}
 
 <svg

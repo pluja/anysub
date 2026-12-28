@@ -60,5 +60,4 @@ export type IconName =
   | "chevron-up"
   | "replace"
   | "languages"
-
 | "microphone";

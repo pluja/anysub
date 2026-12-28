@@ -11,6 +11,7 @@
   import { formatBytes, truncateText } from "#lib/shared/format.ts";
   import { PROJECT_TITLE_MAX_LENGTH } from "#lib/shared/limits.ts";
   import { projectPageUrl } from "#lib/shared/routes.ts";
+  import MicRecorder from "./MicRecorder.svelte";
   import { selectedFileProblem } from "./upload-messages";
   import { ProjectUpload } from "./upload.svelte";
 
@@ -201,6 +202,8 @@
         </div>
       {/snippet}
     </Field>
+
+    <MicRecorder disabled={upload.busy} onRecorded={selectFile} />
 
     <p class="text-xs text-text-muted">
       Large uploads resume after interruptions. Your original stays in Anysub's

@@ -11,8 +11,40 @@ import {
   saveProvider,
 } from "#lib/server/transcription/provider-setup.ts";
 import { adminProviders } from "#lib/server/transcription/providers.ts";
+import { PROVIDER_PRESETS } from "#lib/shared/providers.ts";
 
 describe("provider setup", () => {
+  it("adds the speech models advertised by a self-hosted FunASR server", async () => {
+    const preset = PROVIDER_PRESETS.find(({ name }) => name === "FunASR");
+    if (!preset) throw new Error("Missing FunASR preset");
+    const calls: Request[] = [];
+    await addProvider(
+      { ...preset, apiKey: null },
+      {
+        noModelList: false,
+        fetcher: answering(
+          Response.json({
+            data: [
+              { id: "sensevoice", object: "model" },
+              { id: "fun-asr-nano", object: "model" },
+              { id: "paraformer", object: "model" },
+              { id: "custom", object: "model" },
+            ],
+          }),
+          calls,
+        ),
+      },
+    );
+
+    expect(calls[0]?.url).toBe("http://funasr-stt:8967/v1/models");
+    expect(calls[0]?.headers.has("authorization")).toBe(false);
+    expect(
+      adminProviders(db)[0]
+        ?.models.map((model) => model.remoteId)
+        .sort(),
+    ).toEqual(["fun-asr-nano", "paraformer", "sensevoice"]);
+  });
+
   it("keep the key unless the administrator replaces or removes it, with no check to remove it", async () => {
     const { providerId } = seedRemoteModel();
     const changes = { name: "Groq", baseUrl: "https://api.groq.com/openai/v1" };

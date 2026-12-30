@@ -10,12 +10,18 @@ describe("classifyRemoteModel", () => {
     ["qwen3-tts", "tts", "other"],
     ["gpt-oss-120b", "chat", "other"],
     ["whisper-tiny", "embedding", "other"],
+    ["sensevoice", "chat", "other"],
   ])("uses the type the provider gives: %s (%s)", (remoteId, type, kind) => {
     expect(classifyRemoteModel(remoteId, type)).toBe(kind);
   });
 
   it.each([
     ["whisper-1", "speech"],
+    ["sensevoice", "speech"],
+    ["paraformer", "speech"],
+    ["paraformer-en", "speech"],
+    ["sensevoice-realtime", "other"],
+    ["paraformer-chat", "other"],
     ["voxtral-mini-latest", "text-only"],
     ["gpt-4o-transcribe", "text-only"],
     ["gpt-4o-mini-transcribe-2025-12-15", "text-only"],
@@ -32,6 +38,11 @@ describe("isChatModel", () => {
     ["meta-llama/llama-3.3-70b-instruct", null, true],
     ["deepseek-r1-0528", "chat", true],
     ["whisper-large-v3", null, false],
+    ["sensevoice", null, false],
+    ["sensevoice", "chat", true],
+    ["paraformer", null, false],
+    ["paraformer-en", null, false],
+    ["paraformer-chat", null, true],
     ["gpt-4o-mini-transcribe", null, false],
     ["voxtral-small-24b", null, false],
     ["text-embedding-3-small", null, false],

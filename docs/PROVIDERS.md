@@ -7,7 +7,7 @@ Choosing a provider's model sends that project's audio to the provider. It may k
 ## Add a provider
 
 1. Open **Administration > External providers**.
-2. Pick **OpenAI** or **Groq** to fill in the address, or **Other** for any other service. The base URL is the address its API paths start from, such as `https://api.openai.com/v1`.
+2. Pick **OpenAI**, **Groq** or **FunASR** to fill in the address, or **Other** for any other service. The base URL is the address its API paths start from, such as `https://api.openai.com/v1`.
 3. Paste the API key. Self-hosted servers often need none.
 4. Select **Add provider**.
 
@@ -20,6 +20,20 @@ Edit a model to rename it or set its price in US dollars per minute of audio. Wi
 The API key is stored in Anysub's database and never sent to a browser. The page shows only its last four characters, or nothing for a key shorter than 16 characters. Workers receive it with each transcription, so anyone with the worker token can read it. When you change the base URL to another server, Anysub asks for the key again, so the old key never goes to the new server.
 
 Both Anysub's web server and its worker connect to the base URL, so use an address they can reach. Use `https://` for hosted services. Plain `http://` sends the key and the audio unencrypted, which suits only a server on your own network.
+
+## Run FunASR with Anysub
+
+The **FunASR** preset points to `http://funasr-stt:8967/v1`. If you already run FunASR, replace this address with one that both the web app and the worker can reach. In separate containers, `localhost` refers to each container itself.
+
+To run SenseVoice on the CPU alongside Anysub, save [funasr-stt.yaml](https://github.com/modelscope/FunASR/blob/main/examples/openai_api/funasr-stt.yaml) next to `compose.yaml`. Start the service in the same Compose project as Anysub. The first start downloads the model.
+
+```sh
+docker compose -f compose.yaml -f funasr-stt.yaml up -d --build --wait funasr-stt
+```
+
+This service has no API key and publishes no host port. Keep it on a trusted network. Add **FunASR** with the key blank, then choose **sensevoice** when transcribing. The server can list models it has not downloaded yet. Selecting another model may start a download and require more memory.
+
+If each audio part has only one timestamp, Anysub estimates where to split the text. For more precise cues, use a FunASR server that returns SenseVoice word timestamps in `verbose_json`.
 
 ## Which models work
 

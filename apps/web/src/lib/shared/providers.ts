@@ -50,12 +50,15 @@ export type ProviderPreset = {
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   { name: "OpenAI", baseUrl: "https://api.openai.com/v1" },
   { name: "Groq", baseUrl: "https://api.groq.com/openai/v1" },
+  { name: "FunASR", baseUrl: "http://funasr-stt:8967/v1" },
 ];
 
 // These answer with text only, without the timestamps subtitles need:
 // OpenAI's GPT-4o transcription models, and Mistral's Voxtral, which
 // providers such as Tinfoil serve without timestamps.
 const TEXT_ONLY_MODEL = /^gpt-4o(-mini)?-transcribe|voxtral/i;
+// FunASR lists these transcription aliases without a model type.
+const FUNASR_MODEL = /^(sensevoice|paraformer(-en)?)$/i;
 const SPEECH_MODEL = /whisper|transcri|speech|\bstt\b|\basr\b/i;
 // Speech synthesis and live streaming models share names with transcription
 // ones but cannot take an uploaded file.
@@ -74,6 +77,7 @@ export function isChatModel(
   if (type !== null && !/^(chat|llm|text|language|completion)/i.test(type)) {
     return false;
   }
+  if (type === null && FUNASR_MODEL.test(remoteId)) return false;
   return !NOT_CHAT_MODEL.test(remoteId);
 }
 
@@ -92,5 +96,7 @@ export function classifyRemoteModel(
       ? "speech"
       : "other";
   }
-  return SPEECH_MODEL.test(remoteId) ? "speech" : "other";
+  return SPEECH_MODEL.test(remoteId) || FUNASR_MODEL.test(remoteId)
+    ? "speech"
+    : "other";
 }
